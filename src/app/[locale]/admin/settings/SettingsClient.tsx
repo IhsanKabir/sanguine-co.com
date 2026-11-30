@@ -6,15 +6,19 @@ import { updateCommerceSettings } from "@/lib/actions/admin";
 import type { CommerceSettings } from "@/lib/commerce";
 import ExpressSettings from "./ExpressSettings";
 import type { ExpressOverrides } from "@/lib/express-fee-store";
+import ShortLinkSettings, { type LinkPage } from "./ShortLinkSettings";
+import type { ShortLinks } from "@/lib/short-links";
 
 type Brand = { name: string; tagline?: string; email?: string; announcement?: string };
 
 type Gateway = { connected: boolean; live: boolean };
 
-export default function SettingsClient({ initialBrand, initialCommerce, gateway, smsConnected, personalExpress }: {
+export default function SettingsClient({ initialBrand, initialCommerce, gateway, smsConnected, personalExpress, orderLinks }: {
   initialBrand: Brand; initialCommerce: CommerceSettings; gateway: Gateway; smsConnected: boolean;
   /** Customers with their own express fee; null when this staff member may not see Customers. */
   personalExpress: ExpressOverrides | null;
+  /** The /go/<code> links for posts and ads, and the pages they may open. */
+  orderLinks: { initial: ShortLinks; pages: LinkPage[]; siteUrl: string };
 }) {
   const [commerce, setCommerce] = useState({
     preorderDepositPct: String(initialCommerce.preorderDepositPct),
@@ -86,6 +90,7 @@ export default function SettingsClient({ initialBrand, initialCommerce, gateway,
       <p className="admin-sub">Shipping rules, payment methods, locales. Changes apply across the storefront.</p>
       {/* Jump to a section: the page is long, and each section saves on its own. */}
       <nav className="admin-jump" aria-label="Settings sections">
+        <a href="#order-links">Order links</a>
         <a href="#express">Same-day express</a>
         <a href="#preorders">Preorders &amp; returns</a>
         <a href="#shipping">Shipping</a>
@@ -144,6 +149,9 @@ export default function SettingsClient({ initialBrand, initialCommerce, gateway,
             {commerceMsg && <span style={{ fontSize: 12, color: "var(--ink-soft)" }}>{commerceMsg}</span>}
           </div>
         </div>
+
+        {/* Order links for posts and ads: sanguine-co.com/go/<code> */}
+        <ShortLinkSettings initial={orderLinks.initial} pages={orderLinks.pages} siteUrl={orderLinks.siteUrl} />
 
         {/* Same-day express: fee, free rules and last order time */}
         <ExpressSettings initial={initialCommerce} personal={personalExpress} />
