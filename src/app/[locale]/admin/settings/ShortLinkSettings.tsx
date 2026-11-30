@@ -14,6 +14,7 @@ interface ShortLinkSettingsProps {
 }
 
 const OTHER = "__other";
+const NONE = "";
 
 /**
  * Admin, Settings, Order links: sanguine-co.com/go/<code> for posts, Reels and ads. Change the
@@ -22,7 +23,8 @@ const OTHER = "__other";
 export default function ShortLinkSettings({ initial, pages, siteUrl }: ShortLinkSettingsProps) {
   const [links, setLinks] = useState<ShortLinks>(initial);
   const [code, setCode] = useState("");
-  const [choice, setChoice] = useState(pages[0]?.path ?? OTHER);
+  // Starts on "Choose a page": a preselected first product was saved by mistake once (30 Nov 2026).
+  const [choice, setChoice] = useState(NONE);
   const [other, setOther] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -31,6 +33,7 @@ export default function ShortLinkSettings({ initial, pages, siteUrl }: ShortLink
   const fullUrl = (c: string) => `${siteUrl.replace(/^https?:\/\//, "")}/go/${c}`;
 
   const save = () => {
+    if (choice === NONE) { setMsg("Choose the page this link opens."); return; }
     const target = choice === OTHER ? other : choice;
     start(async () => {
       const res = await saveShortLink({ code, target });
@@ -38,6 +41,7 @@ export default function ShortLinkSettings({ initial, pages, siteUrl }: ShortLink
       setLinks(res.links);
       setMsg(`Saved: ${fullUrl(code.trim().toLowerCase())} now opens ${labelOf(res.links[code.trim().toLowerCase()])}.`);
       setCode("");
+      setChoice(NONE);
     });
   };
 
@@ -94,6 +98,7 @@ export default function ShortLinkSettings({ initial, pages, siteUrl }: ShortLink
         <div className="field">
           <label htmlFor="link-page">Opens</label>
           <select id="link-page" value={choice} onChange={(e) => setChoice(e.target.value)}>
+            <option value={NONE} disabled>Choose a page</option>
             {pages.map((p) => <option key={p.path} value={p.path}>{p.label}</option>)}
             <option value={OTHER}>Another page (paste its address)</option>
           </select>
@@ -106,7 +111,7 @@ export default function ShortLinkSettings({ initial, pages, siteUrl }: ShortLink
         </div>
       )}
       <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 10 }}>
-        <button className="btn btn-primary btn-sm" onClick={save} disabled={pending || code.trim() === ""}>{pending ? "Saving…" : "Save"}</button>
+        <button className="btn btn-primary btn-sm" onClick={save} disabled={pending || code.trim() === "" || choice === NONE}>{pending ? "Saving…" : "Save"}</button>
         {msg && <span role="status" style={{ fontSize: 12, color: "var(--ink-soft)" }}>{msg}</span>}
       </div>
     </div>
