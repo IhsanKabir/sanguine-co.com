@@ -23,6 +23,7 @@ export default function robots(): MetadataRoute.Robots {
           "/checkout", "/en/checkout", "/bn/checkout",  // transactional, not indexable
           "/preorder", "/en/preorder", "/bn/preorder",  // signed-in bespoke request form
           "/order", "/en/order", "/bn/order",           // confirmation/tracking pages hold PII
+          "/go/",                                       // order links for posts: redirects, not pages
           "/*?*",                                       // anything with query parameters
         ],
       },
