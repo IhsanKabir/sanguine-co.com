@@ -36,6 +36,7 @@ import { priceDisplay, priceDisplayText, schemaOrgOffer, effectiveDepositPct, ef
 import { getCommerceSettings } from "@/lib/commerce";
 import { localizeEstimate, expressCutoffLabel } from "@/lib/delivery";
 import { isDhakaOnlySegment } from "@/lib/delivery-scope";
+import { ledeOf } from "@/lib/product-name";
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
@@ -174,8 +175,8 @@ export default async function ProductPage({ params }: Props) {
   const isBn = locale === "bn";
   const name = (isBn && p.nameBn) || p.name;
   const description = (isBn && p.descriptionBn) || p.description || "";
-  // The panel's one line under the name: the description's first sentence (full text in 02).
-  const lede = description.split(/(?<=[.!?।])\s+/)[0]?.trim() ?? "";
+  // The panel's one line under the name: the first sentence of the first paragraph (full text in 02).
+  const lede = ledeOf(description);
   const segName = seg ? ((isBn && seg.nameBn) || seg.name) : "";
   const segTag = seg ? ((isBn && seg.tagBn) || seg.tag) : "";
   // Optional blocks (0018): each shows only when the admin filled it in. The

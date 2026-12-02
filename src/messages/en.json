@@ -20,7 +20,7 @@
   },
   "topbar": {
     "announcement": "Free delivery over {threshold} · Cash on delivery across Bangladesh",
-    "announcementDhaka": "Free delivery over {threshold} · Cash on delivery in Dhaka",
+    "announcementDhaka": "Free delivery over {threshold} · Made fresh, delivered in Dhaka",
     "shipping": "Free delivery over",
     "shippingThreshold": "৳5,000",
     "cod": "Cash on delivery across Bangladesh",
