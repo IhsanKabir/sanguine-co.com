@@ -154,8 +154,9 @@ export default async function ProductPage({ params }: Props) {
   const laterDepositPct = depositPctFor(basePct, false);
   const depositPct = dhakaOnly ? basePct : laterDepositPct;
   const returnDays = effectiveReturnWindowDays(p.returnWindowDays, commerce.returnWindowDays);
-  /** A bouquet made for the order: deposit and the flower promise instead of COD and returns. */
-  const madeFlower = dhakaOnly && (p.preorderOnly || p.preorderEnabled);
+  /** A bouquet made for the order: deposit and the flower promise instead of COD and returns.
+   *  A flower in stock is sold from the bag, cash on delivery, so it keeps the usual lines. */
+  const madeFlower = dhakaOnly && (p.preorderOnly || (p.preorderEnabled && p.stock <= 0));
   const offer = schemaOrgOffer(p);
 
   // Eligibility for writing a review: signed-in customer with a delivered order
