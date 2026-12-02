@@ -54,6 +54,14 @@ jobs:
       - name: No em dashes
         run: node scripts/check-no-em-dash.mjs
 
+      # Money and ordering rules: deposits, express fees, referral codes, order links,
+      # one-price-first and the style choice. Pure modules, no database or network.
+      - name: Logic checks
+        run: |
+          for f in check-deposit check-express check-referral check-short-links check-flower-page; do
+            npx tsx "scripts/$f.ts"
+          done
+
   e2e-smoke:
     name: Playwright smoke
     # Pinned: ubuntu-latest moved to 26.04 in Nov 2026 and Playwright 1.60

@@ -98,6 +98,22 @@ export function priceDisplayText(d: PriceDisplay, locale: "en" | "bn" = "en"): s
   return "";
 }
 
+/** One clear price: a fixed price, or an estimate whose low and high are the same. */
+export function hasOnePrice(p: PriceFields): boolean {
+  const d = priceDisplay(p);
+  return d.kind === "fixed" || (d.kind === "estimate" && d.minBdt === d.maxBdt);
+}
+
+/**
+ * The shop's default order: pieces with one clear price first, everything else after,
+ * each group keeping the order it came in. A range ("৳1,500 to ৳8,000") brought chats but
+ * no orders; the first order came from a one-price bouquet (owner, 3 Dec 2026). Returns a
+ * new array.
+ */
+export function onePriceFirst<T extends PriceFields>(items: readonly T[]): T[] {
+  return [...items.filter(hasOnePrice), ...items.filter((p) => !hasOnePrice(p))];
+}
+
 /** Grid sorting: estimates sort by their ceiling; quote-only pieces sort last. */
 export function priceSortValue(p: PriceFields): number {
   const d = priceDisplay(p);

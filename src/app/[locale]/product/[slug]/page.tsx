@@ -153,6 +153,8 @@ export default async function ProductPage({ params }: Props) {
   const laterDepositPct = depositPctFor(basePct, false);
   const depositPct = dhakaOnly ? basePct : laterDepositPct;
   const returnDays = effectiveReturnWindowDays(p.returnWindowDays, commerce.returnWindowDays);
+  /** A bouquet made for the order: deposit and the flower promise instead of COD and returns. */
+  const madeFlower = dhakaOnly && (p.preorderOnly || p.preorderEnabled);
   const offer = schemaOrgOffer(p);
 
   // Eligibility for writing a review: signed-in customer with a delivered order
@@ -324,7 +326,8 @@ export default async function ProductPage({ params }: Props) {
             ) : (
               <span className="now">{priceDisplayText(display, locale as "en" | "bn")}</span>
             )}
-            {display.kind === "estimate" && (
+            {/* A range is an estimate; one price is the price (the ৳1,500 roses). */}
+            {display.kind === "estimate" && display.minBdt !== display.maxBdt && (
               <span style={{ fontSize: 13, color: "var(--ink-soft)" }}>· {t("pdp.estimated")}</span>
             )}
             {display.kind === "fixed" && p.wasBdt && p.wasBdt > display.amountBdt && (
@@ -369,11 +372,25 @@ export default async function ProductPage({ params }: Props) {
                 <span>{t("pdp.expressLine", { fee: formatBdt(commerce.expressFeeBdt, locale as "en" | "bn"), cutoff: expressCutoffLabel(locale as "en" | "bn", commerce.expressCutoffMin) })}</span>
               </li>
             )}
-            <li><Icon name="check" size={13} /><span>{t("pdp.codTitle")}</span></li>
-            <li>
-              <Icon name="check" size={13} />
-              <Link href="/legal/returns">{t("pdp.returnsTitle", { days: returnDays })}</Link>
-            </li>
+            {/* A bouquet is confirmed with a bKash deposit and cannot come back, so it carries
+                the flower promise (remake or full refund), not cash on delivery and N-day returns. */}
+            {madeFlower ? (
+              <>
+                <li><Icon name="check" size={13} /><span>{t("pdp.depositTitle")}</span></li>
+                <li>
+                  <Icon name="check" size={13} />
+                  <Link href="/legal/returns">{t("pdp.flowerPromiseTitle")}</Link>
+                </li>
+              </>
+            ) : (
+              <>
+                <li><Icon name="check" size={13} /><span>{t("pdp.codTitle")}</span></li>
+                <li>
+                  <Icon name="check" size={13} />
+                  <Link href="/legal/returns">{t("pdp.returnsTitle", { days: returnDays })}</Link>
+                </li>
+              </>
+            )}
           </ul>
           {p.preorderOnly ? (
             // Made to order: the picker above takes the order in place.
@@ -464,7 +481,14 @@ export default async function ProductPage({ params }: Props) {
           {/* Shipping estimate */}
           <div className="pdp-shipping-note">
             <Icon name="arrow" size={13} />
-            {commerce.freeShippingThresholdBdt > 0
+            {dhakaOnly
+              ? commerce.freeShippingThresholdBdt > 0
+                ? t("pdp.shippingNoteDhaka", {
+                    threshold: formatBdt(commerce.freeShippingThresholdBdt, locale as "en" | "bn"),
+                    dhaka: formatBdt(commerce.shippingDhakaBdt, locale as "en" | "bn"),
+                  })
+                : t("pdp.shippingNoteDhakaNoFree", { dhaka: formatBdt(commerce.shippingDhakaBdt, locale as "en" | "bn") })
+              : commerce.freeShippingThresholdBdt > 0
               ? t("pdp.shippingNote", {
                   threshold: formatBdt(commerce.freeShippingThresholdBdt, locale as "en" | "bn"),
                   dhaka: formatBdt(commerce.shippingDhakaBdt, locale as "en" | "bn"),

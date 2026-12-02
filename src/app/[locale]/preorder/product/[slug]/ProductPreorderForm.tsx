@@ -4,7 +4,7 @@ import { useEffect, useId, useState, useTransition, type FormEvent } from "react
 import type { CustomerPrefill } from "@/lib/customer-prefill";
 import { readRememberedContact, rememberContact } from "@/lib/remembered-contact";
 import { useLocale, useTranslations } from "next-intl";
-import { colorLabel, sizeLabel } from "@/lib/option-labels";
+import { colorLabel, isStyleChoice, sizeLabel, styleOptionLabel } from "@/lib/option-labels";
 import { Link } from "@/i18n/routing";
 import DeliveryOptionsFields from "@/components/storefront/DeliveryOptionsFields";
 import { createProductPreorderRequest } from "@/lib/actions/preorders";
@@ -224,9 +224,9 @@ export default function ProductPreorderForm({
         )}
         {sizes.length > 0 && (
           <div className="field">
-            <label htmlFor={`${uid}-size`}>{t("common.size")}</label>
+            <label htmlFor={`${uid}-size`}>{isStyleChoice(sizes) ? t("stage.style") : t("common.size")}</label>
             <select id={`${uid}-size`} value={size} onChange={(e) => setSize(e.target.value)}>
-              {sizes.map((s) => <option key={s} value={s}>{sizeLabel(s, locale)}</option>)}
+              {sizes.map((s) => <option key={s} value={s}>{isStyleChoice(sizes) ? styleOptionLabel(s, locale) : sizeLabel(s, locale)}</option>)}
             </select>
           </div>
         )}
