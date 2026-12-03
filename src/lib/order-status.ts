@@ -1,5 +1,5 @@
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { parseShippingAddress } from "@/lib/schema";
 import { SITE_URL } from "@/lib/site-url";
@@ -7,6 +7,7 @@ import { sendEmail } from "@/lib/email/brevo";
 import { reviewRequestEmail } from "@/lib/email/templates";
 import { logOrderEvent } from "@/lib/order-events";
 import { returnStock } from "@/lib/variant-stock";
+import { restockOnCancel } from "@/lib/manual-order-rules";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { onOrderStatusForReferrals } from "@/lib/referral-server";
 
@@ -83,8 +84,22 @@ export async function applyOrderStatus(
       color: schema.orderLines.color,
       size: schema.orderLines.size,
     }).from(schema.orderLines).where(eq(schema.orderLines.orderId, orderId));
+    // Only what the order took goes back: a manual order's bouquet line took no stock
+    // (restockOnCancel). The "order" rows in the stock log say which products were taken.
+    const taken = new Set((await db.select({ productId: schema.inventoryLog.productId })
+      .from(schema.inventoryLog)
+      .where(and(eq(schema.inventoryLog.referenceId, orderId), eq(schema.inventoryLog.reason, "order"))))
+      .map((r) => r.productId));
+    const lineIds = [...new Set(lines.map((l) => l.productId).filter((id): id is string => !!id))];
+    const stockRules = new Map((lineIds.length > 0
+      ? await db.select({
+          id: schema.products.id, stock: schema.products.stock,
+          preorderOnly: schema.products.preorderOnly, preorderEnabled: schema.products.preorderEnabled,
+        }).from(schema.products).where(inArray(schema.products.id, lineIds))
+      : []).map((p) => [p.id, p]));
     for (const l of lines) {
       if (!l.productId) continue;
+      if (!restockOnCancel(l.productId, taken, stockRules.get(l.productId) ?? null)) continue;
       await returnStock(db, { productId: l.productId, color: l.color, size: l.size, qty: l.qty });
       await db.insert(schema.inventoryLog).values({
         productId: l.productId,

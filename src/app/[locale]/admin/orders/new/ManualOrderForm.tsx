@@ -5,12 +5,19 @@ import { createManualOrder } from "@/lib/actions/manual-order";
 import { formatBdt } from "@/lib/utils";
 import { Link } from "@/i18n/routing";
 import Icon from "@/components/storefront/Icon";
+import {
+  ORDER_SOURCES, ORDER_SOURCE_LABELS, isMadeToOrder, manualTotals, manualUnitPrice, type OrderSource,
+} from "@/lib/manual-order-rules";
 
 type Product = {
   id: string;
   name: string;
   sku: string;
   priceBdt: number;
+  priceMinBdt: number | null;
+  priceMaxBdt: number | null;
+  preorderOnly: boolean;
+  preorderEnabled: boolean;
   stock: number;
   segmentId: string | null;
   colors: unknown;
@@ -22,6 +29,15 @@ type LineItem = {
   qty: number;
   color: string;
   size: string;
+  /** Made-to-order pieces: the price agreed in the chat (text while typing). */
+  price: string;
+};
+
+/** The price a made-to-order line starts with: its one shop price, else empty. */
+const startPrice = (p: Product | undefined): string => {
+  if (!p || !isMadeToOrder(p)) return "";
+  const one = manualUnitPrice(p, true, null);
+  return one === null ? "" : String(one);
 };
 
 const FREE_SHIPPING_THRESHOLD = 5000;
@@ -37,6 +53,8 @@ export default function ManualOrderForm({ products }: { products: Product[] }) {
   const [items, setItems] = useState<LineItem[]>([]);
   const [shippingFee, setShippingFee] = useState("0");
   const [notes, setNotes] = useState("");
+  const [source, setSource] = useState<OrderSource>("whatsapp");
+  const [deposit, setDeposit] = useState("0");
   const [sendEmail, setSendEmail] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ orderId: string; number: string } | null>(null);
@@ -44,16 +62,24 @@ export default function ManualOrderForm({ products }: { products: Product[] }) {
 
   const productById = new Map(products.map((p) => [p.id, p]));
 
-  const subtotal = items.reduce((s, it) => {
+  /** The unit price the server will use (null: a made-to-order line still needs its price). */
+  const unitFor = (it: LineItem): number | null => {
     const p = productById.get(it.productId);
-    return s + (p ? p.priceBdt * it.qty : 0);
-  }, 0);
+    if (!p) return null;
+    const made = isMadeToOrder(p);
+    return manualUnitPrice(p, made, made ? parseInt(it.price, 10) || null : null);
+  };
+  const subtotal = items.reduce((s, it) => s + (unitFor(it) ?? 0) * it.qty, 0);
   const shipping = parseInt(shippingFee, 10) || 0;
-  const total = subtotal + shipping;
+  const depositPaid = parseInt(deposit, 10) || 0;
+  const totals = manualTotals(subtotal, shipping, depositPaid);
+  const total = totals.ok ? totals.collectBdt : subtotal + shipping;
+  const hasEmail = email.trim() !== "";
 
   const addLine = () => {
     if (products.length === 0) return;
-    setItems((prev) => [...prev, { productId: products[0].id, qty: 1, color: "", size: "" }]);
+    const first = products[0];
+    setItems((prev) => [...prev, { productId: first.id, qty: 1, color: "", size: "", price: startPrice(first) }]);
   };
 
   const updateLine = (idx: number, patch: Partial<LineItem>) => {
@@ -70,6 +96,7 @@ export default function ManualOrderForm({ products }: { products: Product[] }) {
     setName(""); setEmail(""); setPhone("");
     setLine1(""); setArea(""); setCity("Dhaka"); setPostcode("");
     setItems([]); setShippingFee("0"); setNotes("");
+    setSource("whatsapp"); setDeposit("0");
     setSendEmail(true); setError(null); setDone(null);
   };
 
@@ -77,13 +104,18 @@ export default function ManualOrderForm({ products }: { products: Product[] }) {
     e.preventDefault();
     setError(null);
     if (items.length === 0) { setError("Add at least one piece."); return; }
+    const unpriced = items.find((it) => unitFor(it) === null);
+    if (unpriced) { setError(`Enter the price agreed for ${productById.get(unpriced.productId)?.name ?? "the piece"}.`); return; }
+    if (!totals.ok) { setError(totals.error); return; }
     startTransition(async () => {
       const r = await createManualOrder({
         customer: {
           fullName: name.trim(),
-          email: email.trim(),
+          email: email.trim() || null,
           phone: phone.trim(),
         },
+        source,
+        depositPaidBdt: depositPaid,
         shipping: {
           line1: line1.trim(),
           area: area.trim() || null,
@@ -95,10 +127,11 @@ export default function ManualOrderForm({ products }: { products: Product[] }) {
           qty: it.qty,
           color: it.color || null,
           size: it.size || null,
+          unitPriceBdt: parseInt(it.price, 10) || null,
         })),
         shippingBdt: shipping,
         notes: notes.trim() || null,
-        sendCustomerEmail: sendEmail,
+        sendCustomerEmail: sendEmail && hasEmail,
       });
       if (r.ok) setDone({ orderId: r.orderId, number: r.number });
       else setError(r.error);
@@ -125,7 +158,7 @@ export default function ManualOrderForm({ products }: { products: Product[] }) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end" }}>
         <div>
           <h1 className="admin-h1">New manual order</h1>
-          <p className="admin-sub">Create a phone-in or walk-in order on a customer&rsquo;s behalf. Same flow as a storefront order: emails the customer if checked, decrements stock, lands in the orders queue.</p>
+          <p className="admin-sub">An order taken on WhatsApp, a call or in person. Bouquets and other made-to-order pieces need no stock: type the price agreed in the chat. Pieces from the shelf take their stock as usual.</p>
         </div>
         <Link href="/admin/orders" className="btn btn-ghost btn-sm">Cancel</Link>
       </div>
@@ -138,9 +171,17 @@ export default function ManualOrderForm({ products }: { products: Product[] }) {
           <div className="field"><label>Phone</label>
             <input value={phone} onChange={(e) => setPhone(e.target.value)} required minLength={6} maxLength={40} placeholder="+8801XXXXXXXXX" /></div>
         </div>
-        <div className="field" style={{ marginTop: 8 }}>
-          <label>Email</label>
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={200} placeholder="customer@mail.co" />
+        <div className="row" style={{ marginTop: 8 }}>
+          <div className="field">
+            <label>Email (optional)</label>
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} placeholder="customer@mail.co" />
+          </div>
+          <div className="field">
+            <label>Came from</label>
+            <select value={source} onChange={(e) => setSource(e.target.value as OrderSource)}>
+              {ORDER_SOURCES.map((s) => <option key={s} value={s}>{ORDER_SOURCE_LABELS[s]}</option>)}
+            </select>
+          </div>
         </div>
       </fieldset>
 
@@ -169,16 +210,21 @@ export default function ManualOrderForm({ products }: { products: Product[] }) {
           const p = productById.get(it.productId);
           const colorOptions = (p?.colors as string[] | null) ?? [];
           const sizeOptions = (p?.sizes as string[] | null) ?? [];
+          const made = p ? isMadeToOrder(p) : false;
           return (
-            <div key={i} style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 80px auto", gap: 8, alignItems: "end", marginBottom: 8 }}>
+            <div key={i} style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 110px 80px auto", gap: 8, alignItems: "end", marginBottom: 8 }}>
               <div className="field" style={{ margin: 0 }}>
                 <label>Piece</label>
-                <select value={it.productId} onChange={(e) => updateLine(i, { productId: e.target.value, color: "", size: "" })}>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id} disabled={p.stock === 0}>
-                      {p.name} ({p.sku}) · {p.stock} in stock · {formatBdt(p.priceBdt)}
-                    </option>
-                  ))}
+                <select value={it.productId} onChange={(e) => updateLine(i, { productId: e.target.value, qty: 1, color: "", size: "", price: startPrice(productById.get(e.target.value)) })}>
+                  {products.map((p) => {
+                    const pMade = isMadeToOrder(p);
+                    const one = manualUnitPrice(p, pMade, null);
+                    return (
+                      <option key={p.id} value={p.id} disabled={!pMade && p.stock === 0}>
+                        {p.name} ({p.sku}) · {pMade ? "made to order" : `${p.stock} in stock`}{one !== null ? ` · ${formatBdt(one)}` : ""}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
               <div className="field" style={{ margin: 0 }}>
@@ -204,8 +250,16 @@ export default function ManualOrderForm({ products }: { products: Product[] }) {
                 )}
               </div>
               <div className="field" style={{ margin: 0 }}>
+                <label>Price (৳)</label>
+                {made ? (
+                  <input type="number" min={1} value={it.price} onChange={(e) => updateLine(i, { price: e.target.value })} placeholder="Agreed" required />
+                ) : (
+                  <div style={{ padding: "10px 0", fontSize: 14 }}>{p ? formatBdt(p.priceBdt) : "-"}</div>
+                )}
+              </div>
+              <div className="field" style={{ margin: 0 }}>
                 <label>Qty</label>
-                <input type="number" min={1} max={p?.stock ?? 50} value={it.qty} onChange={(e) => updateLine(i, { qty: parseInt(e.target.value, 10) || 1 })} />
+                <input type="number" min={1} max={made ? 50 : p?.stock ?? 50} value={it.qty} onChange={(e) => updateLine(i, { qty: parseInt(e.target.value, 10) || 1 })} />
               </div>
               <button type="button" className="icon-btn" onClick={() => removeLine(i)} title="Remove">
                 <Icon name="x" size={12} />
@@ -224,11 +278,14 @@ export default function ManualOrderForm({ products }: { products: Product[] }) {
         <div className="row">
           <div className="field"><label>Shipping fee (৳, 0 = complimentary)</label>
             <input type="number" min={0} value={shippingFee} onChange={(e) => setShippingFee(e.target.value)} placeholder="80" /></div>
+          <div className="field"><label>Deposit already paid (৳, bKash)</label>
+            <input type="number" min={0} value={deposit} onChange={(e) => setDeposit(e.target.value)} placeholder="0" /></div>
           <div className="field"><label>Subtotal</label>
             <div style={{ padding: "10px 0", fontSize: 14 }}>{formatBdt(subtotal)}</div></div>
-          <div className="field"><label>Total to collect (COD)</label>
+          <div className="field"><label>Rider collects (cash)</label>
             <div style={{ padding: "10px 0", fontSize: 18, fontFamily: "var(--serif)", color: "var(--purple-900)" }}>{formatBdt(total)}</div></div>
         </div>
+        {!totals.ok && <p style={{ fontSize: 12, color: "var(--err)", marginTop: 6 }}>{totals.error}</p>}
         {subtotal >= FREE_SHIPPING_THRESHOLD && shipping > 0 && (
           <p style={{ fontSize: 11, color: "var(--gold-deep)", marginTop: 6 }}>
             Note: subtotal is over {formatBdt(FREE_SHIPPING_THRESHOLD)}: storefront would normally complimentary-ship this.
@@ -241,9 +298,9 @@ export default function ManualOrderForm({ products }: { products: Product[] }) {
         <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={2000} style={{ width: "100%", padding: 10, fontFamily: "inherit", fontSize: 14, border: "1px solid var(--line)" }} placeholder="e.g. customer called from Gulshan; prefers afternoon delivery" />
       </div>
 
-      <label className="seg-check">
-        <input type="checkbox" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} />
-        Email the customer the standard order-placed confirmation (with the tokenised tracking link)
+      <label className="seg-check" style={hasEmail ? undefined : { opacity: 0.5 }}>
+        <input type="checkbox" checked={sendEmail && hasEmail} disabled={!hasEmail} onChange={(e) => setSendEmail(e.target.checked)} />
+        Email the customer the order confirmation with its tracking link{hasEmail ? "" : " (needs an email)"}
       </label>
 
       {error && <p style={{ color: "var(--err)", fontSize: 13 }}>{error}</p>}

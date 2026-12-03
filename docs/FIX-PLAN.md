@@ -19,8 +19,9 @@ chats and 0 orders, 78 chats sat unread, and the product page told bouquet buyer
 | # | Step | Who | Status |
 |---|------|-----|--------|
 | S1 | Today: ad screenshot (done: Messages goal confirmed), answer unread chats, pin the terms posts, number the styles and set "1 to 3 days" in Admin, Facebook reviews on, check Google Business Profile | Owner | OWNER |
-| S2 | Product page tells the truth: one price is not "estimated"; bouquets show the bKash deposit and the flower promise, Dhaka delivery only; "Style 1".."Style N" sizes become a numbered style picker; "pay when it arrives" and "nothing is paid until delivered" removed; one-price pieces first in the shop; logic checks run in CI | Claude | IN REVIEW (this PR) |
-| S3 | WhatsApp orders in Admin: the manual order form takes pre-order bouquets without a stock edit, email optional, records the source and the deposit | Claude | NEXT |
+| S2 | Product page tells the truth: one price is not "estimated"; bouquets show the bKash deposit and the flower promise, Dhaka delivery only; "Style 1".."Style N" sizes become a numbered style picker; "pay when it arrives" and "nothing is paid until delivered" removed; one-price pieces first in the shop; logic checks run in CI | Claude | DONE (PR #110, live 3 Dec; style picker checked on the live page) |
+| S3 | WhatsApp orders in Admin: the manual order form takes pre-order bouquets without a stock edit, email optional, records the source and the deposit; a cancelled bouquet order no longer adds stock | Claude | IN REVIEW (this PR) |
+| S3b | Follow-ups from the S3 review: the shipped email and the tracking and order pages show a deposit order's total without its deposit row (storefront pre-orders too); Admin, Customers lists only customers with an email, so WhatsApp customers without one are missing (group them by phone) | Claude | NEXT |
 | S4 | Content, 3 posts a week: "Which one is for her?" Reel (3 preview frames first), "Flowers from ৳1,000" carousel, the roses carousel, WhatsApp catalogue, a plain-background photo of every bouquet | Claude and owner | NEXT |
 | S5 | Reviews: Facebook recommendations from every customer; a review link with no sign-in (may need a migration); a QR card in every bouquet | Claude and owner | LATER |
 | S6 | More to sell: three fixed-price bouquets (about ৳1,000, ৳1,500, ৳2,500) instead of wide ranges; the craft section once the owner sends photos and prices | Owner, then Claude | LATER |
@@ -202,4 +203,5 @@ Detail for the open fixes:
 - 14 Nov 2026: owner still not satisfied with the pictures and videos. Boxes rebuilt in 3D from the owner's own photos of their faces, for the shop pictures and the videos; all pass the check.
 - 15 Nov 2026: owner asked for a more creative logo before the flower Reels. Two routes shown (`brand/concepts/index.html`); the owner went with the recommended one, "One line". Fix L written; the link previews of flowers no longer say "BDT 0".
 - 3 Dec 2026: second weakness check after the first real order; new plan S1 to S7 at the top. S2 opened: truthful bouquet page, style picker, one-price-first, logic checks in CI.
+- 3 Dec 2026: S2 merged (PR #110); the owner set the styles and "at least 15 red roses". S3 opened: WhatsApp orders in Admin.
 - Working note: the owner merges a PR as soon as its checks are green. Finish and verify the work on a pushed branch first (Vercel builds a preview for any branch), and open the PR only when nothing more will be added.
