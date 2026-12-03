@@ -29,7 +29,7 @@ const manualSchema = z.object({
     fullName: z.string().min(1).max(120),
     // A WhatsApp customer often gives no email: optional, and "" means none.
     email: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v),
-      z.string().trim().email().max(200).nullable().optional()),
+      z.string().trim().toLowerCase().email().max(200).nullable().optional()),
     phone: z.string().min(6).max(40),
   }),
   /** Where the order came from; leads the order's notes in Admin. */
@@ -182,6 +182,7 @@ export async function createManualOrder(input: z.infer<typeof manualSchema>) {
       totalBdt: total,
       paymentMethod: "cod",
       trackingUrl: `${SITE_URL}/en/order/${number}/track?t=${trackingToken}`,
+      depositPaidBdt: totals.depositPaidBdt,
     });
     runAfterResponse(() => sendEmail({ to, toName: data.customer.fullName, subject, html })
       .then((r) => logOrderEvent({

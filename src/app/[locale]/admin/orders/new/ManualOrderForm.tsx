@@ -215,7 +215,7 @@ export default function ManualOrderForm({ products }: { products: Product[] }) {
             <div key={i} style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr 110px 80px auto", gap: 8, alignItems: "end", marginBottom: 8 }}>
               <div className="field" style={{ margin: 0 }}>
                 <label>Piece</label>
-                <select value={it.productId} onChange={(e) => updateLine(i, { productId: e.target.value, color: "", size: "", price: startPrice(productById.get(e.target.value)) })}>
+                <select value={it.productId} onChange={(e) => updateLine(i, { productId: e.target.value, qty: 1, color: "", size: "", price: startPrice(productById.get(e.target.value)) })}>
                   {products.map((p) => {
                     const pMade = isMadeToOrder(p);
                     const one = manualUnitPrice(p, pMade, null);
