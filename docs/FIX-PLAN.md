@@ -8,7 +8,33 @@ change log in every PR.
 Status key: DONE, IN REVIEW (PR open, waiting for merge), NEXT, LATER,
 OWNER (only the owner can do it).
 
-## The plan
+## Second check, 3 Dec 2026: from reach to conversion
+
+The first real order came on 2 Dec (red roses, ৳1,500, from the Messages ad: 6 chats, ৳187
+of ads, 1 order; the bouquet costs ৳570). Reach is no longer the gap: the roses Reel passed
+17,000 views. The leak is between the view and the order: the old range-price ad brought 86
+chats and 0 orders, 78 chats sat unread, and the product page told bouquet buyers "estimated",
+"cash on delivery" and "3-day returns", none of which is true for a bouquet.
+
+| # | Step | Who | Status |
+|---|------|-----|--------|
+| S1 | Today: ad screenshot (done: Messages goal confirmed), answer unread chats, pin the terms posts, number the styles and set "1 to 3 days" in Admin, Facebook reviews on, check Google Business Profile | Owner | OWNER |
+| S2 | Product page tells the truth: one price is not "estimated"; bouquets show the bKash deposit and the flower promise, Dhaka delivery only; "Style 1".."Style N" sizes become a numbered style picker; "pay when it arrives" and "nothing is paid until delivered" removed; one-price pieces first in the shop; logic checks run in CI | Claude | IN REVIEW (this PR) |
+| S3 | WhatsApp orders in Admin: the manual order form takes pre-order bouquets without a stock edit, email optional, records the source and the deposit | Claude | NEXT |
+| S4 | Content, 3 posts a week: "Which one is for her?" Reel (3 preview frames first), "Flowers from ৳1,000" carousel, the roses carousel, WhatsApp catalogue, a plain-background photo of every bouquet | Claude and owner | NEXT |
+| S5 | Reviews: Facebook recommendations from every customer; a review link with no sign-in (may need a migration); a QR card in every bouquet | Claude and owner | LATER |
+| S6 | More to sell: three fixed-price bouquets (about ৳1,000, ৳1,500, ৳2,500) instead of wide ranges; the craft section once the owner sends photos and prices | Owner, then Claude | LATER |
+| S7 | Safety: weekly database backup (Supabase is on Free, which keeps none); social-studio in a private GitHub repo | Claude | LATER |
+
+Two-week targets (to 17 Dec): every chat answered within 10 minutes between 10 AM and 10 PM;
+at least 1 order per 20 chats (break-even is about 1 in 30 at ৳31 a chat and ৳930 left per
+order); 5 real reviews; 3 posts a week.
+
+**Owner step for S2, after the merge:** Admin, Products, Red Roses Bouquet, Sizes: type
+`Style 1, Style 2, Style 3, Style 4, Style 5, Style 6, Style 7` and save. The product page and
+the order form then ask for the style by number, and the request shows "Style 3" in Admin.
+
+## The first plan (12 Nov 2026)
 
 | # | Fix | Who | Status |
 |---|-----|-----|--------|
@@ -175,4 +201,5 @@ Detail for the open fixes:
 - 13 Nov 2026: owner asked for a quality check after generation and a comparison with the global brands. The first pictures and videos did not pass: wrong shape for the shop, blurred bars, text under the apps' buttons. Check built, pictures and three videos remade to pass it, Daybreak held back until its box is photographed.
 - 14 Nov 2026: owner still not satisfied with the pictures and videos. Boxes rebuilt in 3D from the owner's own photos of their faces, for the shop pictures and the videos; all pass the check.
 - 15 Nov 2026: owner asked for a more creative logo before the flower Reels. Two routes shown (`brand/concepts/index.html`); the owner went with the recommended one, "One line". Fix L written; the link previews of flowers no longer say "BDT 0".
+- 3 Dec 2026: second weakness check after the first real order; new plan S1 to S7 at the top. S2 opened: truthful bouquet page, style picker, one-price-first, logic checks in CI.
 - Working note: the owner merges a PR as soon as its checks are green. Finish and verify the work on a pushed branch first (Vercel builds a preview for any branch), and open the PR only when nothing more will be added.

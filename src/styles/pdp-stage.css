@@ -52,7 +52,7 @@ html[lang="bn"] .pdp-panel h1 { line-height: 1.3; }
 .pdp-details-body > * { grid-column: 1; }
 .pdp-details-body > .pdp-more { grid-column: 2; grid-row: 1 / span 3; margin: 0; }
 .pdp-details-body .pdp-feats { margin-top: 0; }
-.pdp-desc { margin: 0 0 16px; max-width: 38ch; font: 400 clamp(20px, 1.8vw, 26px)/1.45 var(--serif); color: var(--ink); }
+.pdp-desc { margin: 0 0 16px; max-width: 38ch; white-space: pre-line; font: 400 clamp(20px, 1.8vw, 26px)/1.45 var(--serif); color: var(--ink); }
 html[lang="bn"] .pdp-desc { font-family: inherit; font-size: 18px; line-height: 1.75; }
 .pdp-model-note { margin: 0 0 16px; font-size: 12px; font-style: italic; color: var(--ink-soft); }
 

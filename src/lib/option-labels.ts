@@ -48,6 +48,34 @@ export function sizeLabel(value: string, locale: Locale): string {
     : value;
 }
 
+/** "Style 3": a numbered look of the same piece (the red roses' seven wraps), entered in
+ *  Admin as the piece's sizes. Stored as typed; only the label changes. */
+const STYLE_RE = /^style\s*(\d+)$/i;
+
+/** True when every option is "Style <number>": the picker then reads "Style", not "Size". */
+export function isStyleChoice(sizes: readonly string[]): boolean {
+  return sizes.length > 0 && sizes.every((s) => STYLE_RE.test(s.trim()));
+}
+
+function styleDigits(value: string, locale: Locale): string | null {
+  const m = value.trim().match(STYLE_RE);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return locale === "bn" ? n.toLocaleString("bn-BD", { useGrouping: false }) : String(n);
+}
+
+/** The number alone, for a round chip: "Style 3" → "3" (Bangla digits in Bangla). */
+export function styleChipLabel(value: string, locale: Locale): string {
+  return styleDigits(value, locale) ?? value;
+}
+
+/** A full label for lists and selects: "Style 3" / "স্টাইল ৩". */
+export function styleOptionLabel(value: string, locale: Locale): string {
+  const digits = styleDigits(value, locale);
+  if (digits === null) return value;
+  return locale === "bn" ? `স্টাইল ${digits}` : `Style ${digits}`;
+}
+
 /** Colour values that differ only by case are the same choice. */
 export function sameOption(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();

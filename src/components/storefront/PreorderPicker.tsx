@@ -4,7 +4,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { colorLabel, sizeLabel } from "@/lib/option-labels";
+import { colorLabel, isStyleChoice, sizeLabel, styleChipLabel } from "@/lib/option-labels";
 import { getPreorderContact, type PreorderContact } from "@/lib/actions/preorder-contact";
 
 // The form is only fetched when someone taps Pre-order: the page stays light.
@@ -101,16 +101,23 @@ export default function PreorderPicker({ product, expressCutoffMin, initialColor
           })}
         </div>
       )}
-      {product.sizes.length > 0 && (
-        <div className="stage-opt" role="group" aria-label={t("stage.size")}>
-          <p>{t("stage.size")}</p>
-          {product.sizes.map((s) => (
-            <button key={s} type="button" className="stage-chip" aria-pressed={s === size} onClick={() => setSize(s)}>
-              {sizeLabel(s, locale)}
-            </button>
-          ))}
-        </div>
-      )}
+      {product.sizes.length > 0 && (() => {
+        // "Style 1".."Style 7" (one piece, several looks, numbered in its photos): round
+        // number chips under "Style", so the customer picks the number they saw.
+        const styles = isStyleChoice(product.sizes);
+        const heading = styles ? t("stage.style") : t("stage.size");
+        return (
+          <div className="stage-opt" role="group" aria-label={heading}>
+            <p>{heading}{styles && size ? ` · ${styleChipLabel(size, locale)}` : ""}</p>
+            {product.sizes.map((s) => (
+              <button key={s} type="button" className="stage-chip" aria-pressed={s === size} onClick={() => setSize(s)}
+                aria-label={styles ? `${heading} ${styleChipLabel(s, locale)}` : undefined}>
+                {styles ? styleChipLabel(s, locale) : sizeLabel(s, locale)}
+              </button>
+            ))}
+          </div>
+        );
+      })()}
       {product.canPreorder ? (
         <button type="button" className="btn btn-primary stage-cta" onClick={startForm}>{t("preorder.cta")}</button>
       ) : (

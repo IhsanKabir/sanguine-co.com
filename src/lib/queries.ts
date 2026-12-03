@@ -2,6 +2,7 @@ import { db } from "./db";
 import { segments, products, productImages, orders, orderLines } from "./schema";
 import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { occasionsInUse, type OccasionId } from "./occasions";
+import { onePriceFirst } from "./pricing";
 
 // Reusable subquery: ids of segments that are NOT hidden.
 // Products in hidden segments are excluded from every customer-facing query.
@@ -76,6 +77,13 @@ export async function getLiveProducts(opts?: {
   })();
 
   const q = db.select().from(products).where(and(...conds)).orderBy(orderBy);
+  const isFeatured = !opts?.sort || opts.sort === "featured";
+  if (isFeatured) {
+    // One-price pieces lead the default order, so the limit is applied after the
+    // reorder. The live catalogue is a few dozen rows, so reading them all is cheap.
+    const ordered = onePriceFirst(await q);
+    return (opts?.limit ? ordered.slice(0, opts.limit) : ordered).map(publicProduct);
+  }
   const rows = await (opts?.limit ? q.limit(opts.limit) : q);
   return rows.map(publicProduct);
 }
