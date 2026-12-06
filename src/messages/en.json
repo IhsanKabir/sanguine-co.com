@@ -821,7 +821,7 @@
   "seo": {
     "productTitleDhaka": "{name}, {price} · Flower delivery in Dhaka",
     "productTitleDhakaNoPrice": "{name} · Flower delivery in Dhaka",
-    "productDescDhaka": "{price}. Made fresh the day you order and delivered in Dhaka. Same-day express if you order by {cutoff}.",
+    "productDescDhaka": "{price}, delivered in Dhaka. Same-day express if you order by {cutoff}.",
     "shopTitleDhaka": "Flower delivery in Dhaka · Bouquets from {from}",
     "shopDescDhaka": "Fresh bouquets made to order and delivered in Dhaka, from {from}. Price confirmed before you pay; same-day express if you order by {cutoff}."
   }
