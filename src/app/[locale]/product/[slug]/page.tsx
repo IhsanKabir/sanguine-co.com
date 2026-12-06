@@ -37,6 +37,7 @@ import { getCommerceSettings } from "@/lib/commerce";
 import { localizeEstimate, expressCutoffLabel } from "@/lib/delivery";
 import { isDhakaOnlySegment } from "@/lib/delivery-scope";
 import { ledeOf } from "@/lib/product-name";
+import { fitDescription } from "@/lib/seo-text";
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
@@ -48,7 +49,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const isBn = locale === "bn";
   const name = (isBn && p.nameBn) || p.name;
   const tm = await getTranslations({ locale });
-  const description = (isBn && p.descriptionBn) || p.description || tm("pdp.descriptionFallback");
+  const fullText = (isBn && p.descriptionBn) || p.description || tm("pdp.descriptionFallback");
+  // Flowers: search titles say what people type ("flower delivery in Dhaka") and the price;
+  // the description leads with the price and the delivery promise (lib/seo-text.ts).
+  const loc = isBn ? "bn" : "en";
+  const shown = priceDisplay(p);
+  const priceText = shown.kind === "quote" ? null : priceDisplayText(shown, loc);
+  const flowers = isDhakaOnlySegment(p.segmentId);
+  const cutoff = flowers ? expressCutoffLabel(loc, (await getCommerceSettings()).expressCutoffMin) : "";
+  const title = flowers
+    ? priceText ? tm("seo.productTitleDhaka", { name, price: priceText }) : tm("seo.productTitleDhakaNoPrice", { name })
+    : name;
+  const description = flowers
+    ? fitDescription([ledeOf(fullText), priceText ? tm("seo.productDescDhaka", { price: priceText, cutoff }) : ""])
+    : fitDescription([fullText]);
   const url = `${BASE}/${locale}/product/${slug}`;
   // Branded 1200×630 card from /api/og: it overlays the first product photo
   // when one exists and falls back to the maison card when none does, so
@@ -77,7 +91,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     otherMeta["product:price:currency"] = "BDT";
   }
   return {
-    title: name,
+    title,
     description,
     alternates: {
       canonical: url,
@@ -88,7 +102,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       },
     },
     openGraph: {
-      title: name,
+      title,
       description,
       url,
       type: "website",
@@ -103,7 +117,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     other: otherMeta,
     twitter: {
       card: "summary_large_image",
-      title: name,
+      title,
       description,
       images: [ogCard],
     },

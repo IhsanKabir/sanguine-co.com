@@ -27,7 +27,7 @@
     "dismiss": "Dismiss announcement"
   },
   "home": {
-    "metaTitle": "Sanguine · Considered gifts, Dhaka",
+    "metaTitle": "Sanguine · Flower delivery in Dhaka, made fresh to order",
     "metaDescription": "{categories}, chosen in Dhaka and delivered across Bangladesh. Made fresh to order, paid for on arrival.",
     "metaDescriptionDhaka": "{categories}, made fresh to order and delivered in Dhaka. Price confirmed before you pay.",
     "metaDescriptionMixed": "{categories}, chosen in Dhaka and delivered across Bangladesh. Flowers are delivered in Dhaka only.",
@@ -817,5 +817,12 @@
     "viewPhoto": "Photo",
     "views": "Pictures",
     "detailsTitle": "About this piece"
+  },
+  "seo": {
+    "productTitleDhaka": "{name}, {price} · Flower delivery in Dhaka",
+    "productTitleDhakaNoPrice": "{name} · Flower delivery in Dhaka",
+    "productDescDhaka": "{price}. Made fresh the day you order and delivered in Dhaka. Same-day express if you order by {cutoff}.",
+    "shopTitleDhaka": "Flower delivery in Dhaka · Bouquets from {from}",
+    "shopDescDhaka": "Fresh bouquets made to order and delivered in Dhaka, from {from}. Price confirmed before you pay; same-day express if you order by {cutoff}."
   }
 }

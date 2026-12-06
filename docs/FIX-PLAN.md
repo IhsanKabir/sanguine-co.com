@@ -25,6 +25,7 @@ chats and 0 orders, 78 chats sat unread, and the product page told bouquet buyer
 | S4 | Content, 3 posts a week: "Which one is for her?" Reel (3 preview frames first), "Flowers from ৳1,000" carousel, the roses carousel, WhatsApp catalogue, a plain-background photo of every bouquet | Claude and owner | NEXT |
 | S5 | Reviews: Facebook recommendations from every customer; a review link with no sign-in (may need a migration); a QR card in every bouquet | Claude and owner | LATER |
 | S6 | More to sell: three fixed-price bouquets (about ৳1,000, ৳1,500, ৳2,500) instead of wide ranges; the craft section once the owner sends photos and prices | Owner, then Claude | LATER |
+| S8 | Organic search (6 Dec): the site is not in search indexes yet. Titles and descriptions now say "Flower delivery in Dhaka" and the price (product, flowers shop, home), in English and Bangla. Owner: Google Search Console (verify the domain, submit the sitemap) and the Google Business Profile (check it is verified, add photos and the website) | Claude, owner | IN REVIEW (this PR); owner steps R3, R4 |
 | S7 | Safety: weekly database backup (Supabase is on Free, which keeps none); social-studio in a private GitHub repo | Claude | LATER |
 
 Two-week targets (to 17 Dec): every chat answered within 10 minutes between 10 AM and 10 PM;
@@ -204,4 +205,5 @@ Detail for the open fixes:
 - 15 Nov 2026: owner asked for a more creative logo before the flower Reels. Two routes shown (`brand/concepts/index.html`); the owner went with the recommended one, "One line". Fix L written; the link previews of flowers no longer say "BDT 0".
 - 3 Dec 2026: second weakness check after the first real order; new plan S1 to S7 at the top. S2 opened: truthful bouquet page, style picker, one-price-first, logic checks in CI.
 - 3 Dec 2026: S2 merged (PR #110); the owner set the styles and "at least 15 red roses". S3 opened: WhatsApp orders in Admin.
+- 6 Dec 2026: S8 opened: search titles and descriptions for flowers; the site was found missing from search indexes.
 - Working note: the owner merges a PR as soon as its checks are green. Finish and verify the work on a pushed branch first (Vercel builds a preview for any branch), and open the PR only when nothing more will be added.
