@@ -58,7 +58,7 @@ jobs:
       # one-price-first and the style choice. Pure modules, no database or network.
       - name: Logic checks
         run: |
-          for f in check-deposit check-express check-referral check-short-links check-flower-page check-manual-order; do
+          for f in check-deposit check-express check-referral check-short-links check-flower-page check-manual-order check-seo-text; do
             npx tsx "scripts/$f.ts"
           done
 

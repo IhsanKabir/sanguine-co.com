@@ -10,6 +10,10 @@ import { Link } from "@/i18n/routing";
 import JsonLd from "@/components/seo/JsonLd";
 import OccasionChips from "@/components/storefront/OccasionChips";
 import { occasionsInUse } from "@/lib/occasions";
+import { isDhakaOnlySegment } from "@/lib/delivery-scope";
+import { expressCutoffLabel } from "@/lib/delivery";
+import { fitDescription, lowestPrice } from "@/lib/seo-text";
+import { formatBdt } from "@/lib/utils";
 
 import { SITE_URL as BASE } from "@/lib/site-url";
 
@@ -39,10 +43,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const isBn = locale === "bn";
   const name = (isBn && seg.nameBn) || seg.name;
   const tm = await getTranslations({ locale });
-  const blurb = (isBn && seg.blurbBn) || seg.blurb || tm("shop.blurbFallback", { name });
+  const shopBlurb = (isBn && seg.blurbBn) || seg.blurb || tm("shop.blurbFallback", { name });
+  // Flowers: the title says what people search for and the lowest price; the description adds
+  // the delivery promise (lib/seo-text.ts). Other categories keep their name and Admin blurb.
+  let title = name;
+  let blurb = shopBlurb;
+  if (isDhakaOnlySegment(segment)) {
+    const loc = isBn ? "bn" : "en";
+    const [items, commerce] = await Promise.all([
+      getLiveProducts({ segmentId: segment }).catch(() => []),
+      getCommerceSettings(),
+    ]);
+    const low = lowestPrice(items);
+    if (low !== null) {
+      const from = formatBdt(low, loc);
+      title = tm("seo.shopTitleDhaka", { from });
+      blurb = fitDescription([tm("seo.shopDescDhaka", { from, cutoff: expressCutoffLabel(loc, commerce.expressCutoffMin) })]);
+    }
+  }
   const url = `${BASE}/${locale}/shop/${segment}`;
   return {
-    title: name,
+    title,
     description: blurb,
     alternates: {
       canonical: url,
@@ -53,7 +74,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       },
     },
     openGraph: {
-      title: `${name} · Sanguine`,
+      title: `${title} · Sanguine`,
       description: blurb,
       url,
       type: "website",
@@ -61,7 +82,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       // Maison card: child openGraph replaces the root fallback wholesale.
       images: [{ url: "/api/og", width: 1200, height: 630, alt: "Sanguine" }],
     },
-    twitter: { card: "summary_large_image", title: name, description: blurb },
+    twitter: { card: "summary_large_image", title, description: blurb },
   };
 }
 
