@@ -59,8 +59,9 @@ function faqGroups(locale: Locale, c: CommerceSettings): FaqGroup[] {
       {
         heading: "কোনো সমস্যা হলে",
         items: [
+          { q: "পাঠানোর আগে তোড়া দেখা যায়?", a: "যায়। তোড়া বানানো হলে হোয়াটসঅ্যাপে ছবি পাঠাই, আর আপনি যা বদলাতে চান বদলে দিই। আপনি খুশি হলে তবেই তোড়া রওনা হয়।" },
           { q: "তোড়া ভুল, ক্ষতিগ্রস্ত বা তাজা না হলে?", a: "ডেলিভারি দিতে আসা ব্যক্তি থাকতেই জানান, অথবা ডেলিভারির ৩ ঘণ্টার মধ্যে ছবি পাঠান। আমরা নতুন করে বানিয়ে দিই, অথবা পুরো টাকা ফেরত দিই: আপনি যেটা চান।" },
-          { q: "তোড়া ঠিক আছে, কিন্তু পছন্দ হয়নি?", a: "প্রথম অর্ডারে, ডেলিভারি দিতে আসা ব্যক্তি থাকতেই জানান। বাকি টাকা দিতে হবে না, আর আপনার অগ্রিম ৭২ ঘণ্টার মধ্যে ফেরত দিই।" },
+          { q: "তোড়া ঠিক আছে, কিন্তু পছন্দ হয়নি?", a: "ডেলিভারি দিতে আসা ব্যক্তি থাকতেই জানান, তিনি তোড়াটি ফেরত নিয়ে যাবেন। অগ্রিম আর ডেলিভারি চার্জের বেশি কিছু দিতে হবে না, অথবা অন্য একটি তোড়ার সঙ্গে বদলে দিই। প্রথম অর্ডারে আরও সহজ: বাকি টাকা দিতে হবে না, আর অগ্রিমও ৭২ ঘণ্টার মধ্যে ফেরত দিই।" },
           { q: "অর্ডার বাতিল করা যায়?", a: "যায়। ডেলিভারির আগের দিন রাত ৮টার মধ্যে জানালে পুরো অগ্রিম ফেরত দিই। এর পরে, এবং একই দিনের অর্ডারে, আমরা আপনার জন্য ফুল কিনে ফেলি, তাই অগ্রিমটুকু ফুলের দামেই যায়।" },
           { q: "আপনারা ডেলিভারি দিতে না পারলে?", a: "আপনার দেওয়া সব টাকা ৭২ ঘণ্টার মধ্যে একই বিকাশ নম্বরে ফেরত দিই, খরচ আমাদের। চাইলে নতুন তারিখও বেছে নিতে পারেন।" },
           { q: "অন্য জিনিস কি ফেরত দেওয়া যায়?", a: `ফুল ছাড়া অন্য জিনিস ডেলিভারির ${daysBn} দিনের মধ্যে ফেরত দেওয়া যায়, অব্যবহৃত ও প্যাকেটসহ। বিস্তারিত রিটার্ন পেজে।` },
@@ -98,8 +99,9 @@ function faqGroups(locale: Locale, c: CommerceSettings): FaqGroup[] {
     {
       heading: "If something is wrong",
       items: [
+        { q: "Can I see the bouquet before it is delivered?", a: "Yes. Once it is made, we send you a photo on WhatsApp and change anything you want. It leaves only when you are happy with it." },
         { q: "What if the bouquet is wrong, damaged or not fresh?", a: "Tell us before the delivery person leaves, or send us a photo within 3 hours of delivery. We remake it, or refund you in full: your choice." },
-        { q: "What if it is right, but I do not like it?", a: "On your first order, tell us before the delivery person leaves. You pay nothing more, and we return your deposit within 72 hours." },
+        { q: "What if it is right, but I do not like it?", a: "Tell the delivery person before they leave, and they take it back. You pay nothing more than the deposit and the delivery charge, or we exchange it for another bouquet. On your first order it is even simpler: you pay nothing more, and we return your deposit too, within 72 hours." },
         { q: "Can I cancel?", a: "Yes. Tell us by 8 PM the day before delivery and we refund your deposit in full. After that, and for same-day orders, we have already bought your flowers, so the deposit covers them." },
         { q: "What if you cannot deliver?", a: "We refund everything you paid within 72 hours, to the same bKash number, and we pay any bKash charge. Or choose a new date." },
         { q: "Can I return other items?", a: `Items other than flowers can be returned within ${days} ${days === 1 ? "day" : "days"} of delivery, unused and in their packaging. The returns page has the details.` },

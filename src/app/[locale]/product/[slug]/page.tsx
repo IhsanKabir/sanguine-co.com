@@ -388,8 +388,8 @@ export default async function ProductPage({ params }: Props) {
                 <span>{t("pdp.expressLine", { fee: formatBdt(commerce.expressFeeBdt, locale as "en" | "bn"), cutoff: expressCutoffLabel(locale as "en" | "bn", commerce.expressCutoffMin) })}</span>
               </li>
             )}
-            {/* A bouquet is confirmed with a bKash deposit and cannot come back, so it carries
-                the flower promise (remake or full refund), not cash on delivery and N-day returns. */}
+            {/* A bouquet is confirmed with a bKash deposit, so it carries the flower promise
+                (photo before it leaves, change of mind at the door), not cash on delivery and N-day returns. */}
             {madeFlower ? (
               <>
                 <li><Icon name="check" size={13} /><span>{t("pdp.depositTitle")}</span></li>
