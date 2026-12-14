@@ -51,7 +51,7 @@ function EnglishSection({ days, deposit }: { days: number; deposit: DepositShare
       <p>For bespoke pieces, the timeline begins when the quote is accepted and is stated in the quote itself.</p>
 
       <h2>Returns and refunds</h2>
-      <p>Please see our <Link href="/legal/returns">Returns Policy</Link>. In short: stock pieces may be returned within {days} {days === 1 ? "day" : "days"} of delivery; bespoke pieces (those made or sourced specifically for you) are not returnable except in the case of a defect in the piece itself. Bouquets follow the promise on the returns page: a photo before it leaves, a remake or a full refund if something is wrong, a refund (minus the deposit and the delivery charge) or an exchange if you change your mind within 24 hours of delivery, and a full refund of the deposit if you cancel by 8 PM the day before delivery.</p>
+      <p>Please see our <Link href="/legal/returns">Returns Policy</Link>. In short: stock pieces may be returned within {days} {days === 1 ? "day" : "days"} of delivery; bespoke pieces (those made or sourced specifically for you) are not returnable except in the case of a defect in the piece itself. Bouquets follow the promise on the returns page: a photo before it leaves, a remake or a full refund if something is wrong, if you change your mind at the door, nothing more to pay beyond the deposit and the delivery charge, or an exchange, and a full refund of the deposit if you cancel by 8 PM the day before delivery.</p>
 
       <h2>Your account</h2>
       <p>You are responsible for keeping your sign-in details private. Tell us at once if you suspect someone else has used your account. We may suspend or close an account that breaches these terms or appears to be used fraudulently.</p>
@@ -103,7 +103,7 @@ function BangleSection({ days, deposit }: { days: number; deposit: DepositShares
       <p>বেসপোক পিসের ক্ষেত্রে কোট গৃহীত হওয়ার দিন থেকে সময় গণনা শুরু হয়, এবং তা কোটেই উল্লেখ থাকে।</p>
 
       <h2>ফেরত ও অর্থ ফেরত</h2>
-      <p>বিস্তারিতের জন্য আমাদের <Link href="/legal/returns">ফেরত নীতি</Link> দেখুন। সংক্ষেপে: স্টক পিস ডেলিভারির {days.toLocaleString("bn-BD")} দিনের মধ্যে ফেরত দেওয়া যাবে; বেসপোক পিস (আপনার জন্য বিশেষভাবে তৈরি বা সংগৃহীত) ফেরতযোগ্য নয়, পিসটিতে ত্রুটি থাকলে ব্যতিক্রম। ফুলের তোড়ার জন্য রিটার্ন পেজের প্রতিশ্রুতি প্রযোজ্য: পাঠানোর আগে ছবি, কিছু ভুল হলে নতুন করে বানিয়ে দিই বা পুরো টাকা ফেরত দিই, মত বদলালে ডেলিভারির ২৪ ঘণ্টার মধ্যে অগ্রিম ও ডেলিভারি চার্জ বাদে টাকা ফেরত বা বদল, আর ডেলিভারির আগের দিন রাত ৮টার মধ্যে বাতিল করলে পুরো অগ্রিম ফেরত।</p>
+      <p>বিস্তারিতের জন্য আমাদের <Link href="/legal/returns">ফেরত নীতি</Link> দেখুন। সংক্ষেপে: স্টক পিস ডেলিভারির {days.toLocaleString("bn-BD")} দিনের মধ্যে ফেরত দেওয়া যাবে; বেসপোক পিস (আপনার জন্য বিশেষভাবে তৈরি বা সংগৃহীত) ফেরতযোগ্য নয়, পিসটিতে ত্রুটি থাকলে ব্যতিক্রম। ফুলের তোড়ার জন্য রিটার্ন পেজের প্রতিশ্রুতি প্রযোজ্য: পাঠানোর আগে ছবি, কিছু ভুল হলে নতুন করে বানিয়ে দিই বা পুরো টাকা ফেরত দিই, ডেলিভারির সময় মত বদলালে অগ্রিম ও ডেলিভারি চার্জের বেশি কিছু দিতে হবে না, অথবা বদল, আর ডেলিভারির আগের দিন রাত ৮টার মধ্যে বাতিল করলে পুরো অগ্রিম ফেরত।</p>
 
       <h2>আপনার অ্যাকাউন্ট</h2>
       <p>আপনার সাইন-ইনের তথ্য গোপনে রাখার দায়িত্ব আপনার। অন্য কেউ আপনার অ্যাকাউন্ট ব্যবহার করেছে বলে সন্দেহ হলে অবিলম্বে আমাদের জানান। শর্ত লঙ্ঘন বা প্রতারণার লক্ষণ থাকলে আমরা অ্যাকাউন্ট স্থগিত বা বন্ধ করতে পারি।</p>

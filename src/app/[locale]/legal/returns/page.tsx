@@ -34,7 +34,7 @@ function EnglishSection({ days }: { days: number }) {
         <li><b>You see it before it leaves.</b> Once your bouquet is made, we send you a photo on WhatsApp. Tell us what to change and we change it. It leaves only when you are happy with it.</li>
         <li><b>If we cannot deliver as agreed</b>, we refund everything you paid within 72 hours, to the same bKash number, and we pay any bKash charge. Or choose a new date.</li>
         <li><b>If the bouquet is wrong, damaged or not fresh</b>, tell us before the delivery person leaves, or send us a photo within 3 hours of delivery. We remake it, or refund you in full: your choice.</li>
-        <li><b>If you change your mind</b>, tell us within 24 hours of delivery and we collect the bouquet. You choose: we refund what you paid, minus the deposit and the delivery charge, within 72 hours to the same bKash number, or we exchange it for another bouquet.</li>
+        <li><b>If you change your mind</b>, tell the delivery person before they leave, and they take the bouquet back. You choose: you pay nothing more than the deposit and the delivery charge (anything you paid beyond that comes back within 72 hours, to the same bKash number), or we exchange it for another bouquet.</li>
         <li><b>On your first order</b>, if the bouquet is as you ordered but not to your taste, tell us before the delivery person leaves. You pay nothing more, and we return your deposit within 72 hours.</li>
         <li><b>To cancel</b>, tell us by 8 PM the day before delivery and we refund your deposit in full. After that, and for same-day orders, we have already bought your flowers, so the deposit covers them.</li>
       </ul>
@@ -48,7 +48,7 @@ function EnglishSection({ days }: { days: number }) {
       <p>In addition to bespoke pieces, the following are not returnable for reasons of hygiene or fragility:</p>
       <ul>
         <li>Open perfume bottles (sealed, unopened bottles may be returned within the same window)</li>
-        <li>Cut flowers and bouquets more than 24 hours after delivery (see &ldquo;Flowers&rdquo; above)</li>
+        <li>Cut flowers and bouquets once the delivery person has left (see &ldquo;Flowers&rdquo; above)</li>
         <li>Pieces marked &ldquo;final sale&rdquo; at the time of purchase</li>
       </ul>
 
@@ -82,7 +82,7 @@ function BangleSection({ days }: { days: number }) {
         <li><b>পাঠানোর আগেই দেখে নিন।</b> তোড়া বানানো হলে হোয়াটসঅ্যাপে আপনাকে ছবি পাঠাই। কী বদলাতে চান বলুন, আমরা বদলে দিই। আপনি খুশি হলে তবেই তোড়া রওনা হয়।</li>
         <li><b>কথামতো ডেলিভারি দিতে না পারলে</b> আপনার দেওয়া সব টাকা ৭২ ঘণ্টার মধ্যে একই বিকাশ নম্বরে ফেরত দিই, খরচ আমাদের। চাইলে নতুন তারিখও বেছে নিতে পারেন।</li>
         <li><b>তোড়া ভুল, ক্ষতিগ্রস্ত বা তাজা না হলে</b> ডেলিভারি দিতে আসা ব্যক্তি থাকতেই জানান, অথবা ডেলিভারির ৩ ঘণ্টার মধ্যে ছবি পাঠান। আমরা নতুন করে বানিয়ে দিই, অথবা পুরো টাকা ফেরত দিই: আপনি যেটা চান।</li>
-        <li><b>মত বদলালে</b> ডেলিভারির ২৪ ঘণ্টার মধ্যে জানান, আমরা তোড়াটি ফেরত নিয়ে আসি। আপনি বেছে নিন: অগ্রিম আর ডেলিভারি চার্জ বাদে আপনার দেওয়া বাকি টাকা ৭২ ঘণ্টার মধ্যে একই বিকাশ নম্বরে ফেরত, অথবা অন্য একটি তোড়ার সঙ্গে বদল।</li>
+        <li><b>মত বদলালে</b> ডেলিভারি দিতে আসা ব্যক্তি থাকতেই জানান, তিনি তোড়াটি ফেরত নিয়ে যাবেন। আপনি বেছে নিন: অগ্রিম আর ডেলিভারি চার্জের বেশি কিছু দিতে হবে না (এর বেশি দেওয়া থাকলে তা ৭২ ঘণ্টার মধ্যে একই বিকাশ নম্বরে ফেরত দিই), অথবা অন্য একটি তোড়ার সঙ্গে বদল।</li>
         <li><b>প্রথম অর্ডারে</b> তোড়া ঠিক যেমন অর্ডার করেছিলেন তেমন হলেও পছন্দ না হলে, ডেলিভারি দিতে আসা ব্যক্তি থাকতেই জানান। বাকি টাকা দিতে হবে না, আর আপনার অগ্রিম ৭২ ঘণ্টার মধ্যে ফেরত দিই।</li>
         <li><b>বাতিল করতে চাইলে</b> ডেলিভারির আগের দিন রাত ৮টার মধ্যে জানান, পুরো অগ্রিম ফেরত পাবেন। এর পরে, এবং একই দিনের অর্ডারে, আমরা আপনার জন্য ফুল কিনে ফেলি, তাই অগ্রিমটুকু ফুলের দামেই যায়।</li>
       </ul>
@@ -96,7 +96,7 @@ function BangleSection({ days }: { days: number }) {
       <p>বেসপোক পিস ছাড়াও, স্বাস্থ্য বা ভঙ্গুরতার কারণে নিম্নলিখিত আইটেম ফেরতযোগ্য নয়:</p>
       <ul>
         <li>খোলা পারফিউম বোতল (বন্ধ, না-খোলা বোতল একই সময়সীমার মধ্যে ফেরত দেওয়া যাবে)</li>
-        <li>ডেলিভারির ২৪ ঘণ্টা পর কাটা ফুল ও ফুলের তোড়া (ওপরে &ldquo;ফুল&rdquo; অংশ দেখুন)</li>
+        <li>ডেলিভারি দিতে আসা ব্যক্তি চলে যাওয়ার পর কাটা ফুল ও ফুলের তোড়া (ওপরে &ldquo;ফুল&rdquo; অংশ দেখুন)</li>
         <li>কেনার সময় &ldquo;ফাইনাল সেল&rdquo; চিহ্নিত পিস</li>
       </ul>
 

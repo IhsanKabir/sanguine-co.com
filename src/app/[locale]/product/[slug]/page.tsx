@@ -389,7 +389,7 @@ export default async function ProductPage({ params }: Props) {
               </li>
             )}
             {/* A bouquet is confirmed with a bKash deposit, so it carries the flower promise
-                (photo before it leaves, 24-hour returns), not cash on delivery and N-day returns. */}
+                (photo before it leaves, change of mind at the door), not cash on delivery and N-day returns. */}
             {madeFlower ? (
               <>
                 <li><Icon name="check" size={13} /><span>{t("pdp.depositTitle")}</span></li>
