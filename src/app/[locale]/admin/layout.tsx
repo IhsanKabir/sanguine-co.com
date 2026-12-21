@@ -20,6 +20,7 @@ type AdminPath =
   | "/admin/products"
   | "/admin/segments"
   | "/admin/inventory"
+  | "/admin/builder"
   | "/admin/customers"
   | "/admin/reviews"
   | "/admin/analytics"
@@ -54,6 +55,7 @@ const NAV: Array<{
   { href: "/admin/products",  name: "Products",   icon: "feather", group: "Catalogue",          perm: "products" },
   { href: "/admin/segments",  name: "Segments",   icon: "feather", group: "Catalogue",          perm: "segments" },
   { href: "/admin/inventory", name: "Inventory",  icon: "feather", group: "Catalogue",          perm: "inventory" },
+  { href: "/admin/builder",   name: "Bouquet builder", icon: "feather", group: "Catalogue",     perm: "products" },
   { href: "/admin/settings",  name: "Settings",   icon: "feather", group: "Site",               perm: "settings" },
   { href: "/admin/editorial", name: "Editorial",  icon: "feather", group: "Site",               perm: "editorial" },
   { href: "/admin/health",    name: "Health",     icon: "feather", group: "Site",               perm: "settings" },

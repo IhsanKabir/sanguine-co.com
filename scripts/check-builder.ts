@@ -1,0 +1,133 @@
+// Checks the bouquet builder's prices, saved price list and design links: npx tsx scripts/check-builder.ts
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import {
+  DEFAULT_BUILDER_CATALOG as catalog,
+  applyCatalogOverrides,
+  parseCatalogOverrides,
+} from "../src/lib/builder/catalog";
+import { designFromParams, designToParams, emptyDesign, MAX_STEMS_PER_COLOUR, type Design } from "../src/lib/builder/design";
+import { extraGroupTotal, priceDesign } from "../src/lib/builder/price";
+import { MAX_DRAWN_HEADS, insideShape, layoutDesign } from "../src/lib/builder/layout";
+
+const design = (patch: Partial<Design>): Design => ({ ...emptyDesign(catalog), ...patch });
+const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" ");
+
+// Prices
+{
+  const empty = priceDesign(catalog, emptyDesign(catalog));
+  assert.equal(empty.total, 0, "an empty design costs nothing");
+  assert.ok(empty.problems.includes("Add at least one flower."), "and asks for flowers");
+
+  const heart = priceDesign(catalog, design({ shape: "heart", stems: { "rose-red": 20 } }));
+  assert.equal(heart.stems, 20);
+  assert.equal(heart.total, catalog.baseFee + 20 * 45, "20 roses = making charge + 20 stems");
+  assert.deepEqual(heart.problems, []);
+
+  assert.match(problems(design({ stems: { "rose-red": 5 } })), /at least 10/, "standard roses need 10 stems");
+  const premium = priceDesign(catalog, design({ stems: { "premium-rose-red": 5 } }));
+  assert.deepEqual(premium.problems, [], "premium roses come in any number");
+  assert.equal(premium.total, catalog.baseFee + 5 * 315);
+  assert.equal(problems(design({ stems: { "rose-red": 6, "rose-white": 6 } })), "", "colours count together");
+
+  assert.match(problems(design({ shape: "dome", stems: { "lily-white": 3 } })), /at least 10 stems/, "dome minimum");
+  assert.match(problems(design({ stems: { "rose-red": 200 } })), /at most 60 stems/, "classic maximum");
+
+  const full = catalog.fillers.find((f) => f.id === "babys-breath")!.levels.find((l) => l.id === "full")!.price;
+  const rich = priceDesign(catalog, design({
+    stems: { "lily-white": 3, "rose-red": 10 },
+    fillers: { "babys-breath": "full" },
+    extras: { "crochet-rose": 1, "crochet-lily": 1, keychain: 1 },
+  }));
+  assert.equal(rich.total, catalog.baseFee + 3 * 995 + 10 * 45 + full + 995 + 500 + 315, "filler and extras added");
+  assert.ok(rich.lines.some((l) => l.label === "Baby's breath (full)"));
+
+  assert.equal(extraGroupTotal([995, 500], 0), 0);
+  assert.equal(extraGroupTotal([995, 500], 1), 995);
+  assert.equal(extraGroupTotal([995, 500], 2), 1495, "two crochet flowers for 1,495");
+  assert.equal(extraGroupTotal([995, 500], 3), 1995, "the last step repeats");
+
+  const lilyOff = applyCatalogOverrides(catalog, { off: ["lily"] });
+  const priced = priceDesign(lilyOff, design({ stems: { "lily-white": 3, "rose-red": 10, "tulip-blue": 4 } }));
+  assert.equal(priced.total, lilyOff.baseFee + 10 * 45, "switched-off and unknown flowers are not charged");
+  assert.match(priced.problems.join(" "), /not available/, "and the customer is told");
+}
+
+// The price list saved in Admin
+{
+  const next = applyCatalogOverrides(catalog, {
+    baseFee: 995,
+    stemPrices: { rose: 55, nothing: 9 },
+    fillerPrices: { "babys-breath": { light: 395 } },
+    extraPrices: { "crochet-flower": [1045, 545] },
+    limits: { heart: { min: 25, max: 150 } },
+  });
+  assert.equal(next.baseFee, 995);
+  assert.equal(next.kinds.find((k) => k.id === "rose")!.pricePerStem, 55);
+  assert.equal(next.fillers.find((f) => f.id === "babys-breath")!.levels.find((l) => l.id === "light")!.price, 395);
+  assert.deepEqual(next.extraGroups.find((g) => g.id === "crochet-flower")!.prices, [1045, 545]);
+  assert.deepEqual(next.limits.heart, { min: 25, max: 150 });
+  assert.equal(next.kinds.some((k) => k.id === "nothing"), false, "unknown ids are ignored");
+  assert.equal(catalog.kinds.find((k) => k.id === "rose")!.pricePerStem, 45, "the defaults are never changed");
+
+  assert.deepEqual(parseCatalogOverrides("nonsense"), {}, "a broken saved value falls back to the defaults");
+  assert.deepEqual(parseCatalogOverrides({ baseFee: -5 }), {});
+  assert.deepEqual(parseCatalogOverrides(null), {});
+  assert.deepEqual(parseCatalogOverrides({ limits: { dome: { min: 50, max: 10 } } }), {}, "min above max is refused");
+}
+
+// Designs in the page address
+{
+  const d: Design = {
+    ...emptyDesign(catalog),
+    shape: "dome",
+    stems: { "rose-red": 17, "lily-white": 2 },
+    fillers: { "babys-breath": "light" },
+    wrap: "black-gold",
+    ribbon: "gold",
+    extras: { keychain: 1 },
+  };
+  assert.deepEqual(designFromParams(new URLSearchParams(designToParams(d)), catalog), d, "round trip");
+  assert.ok(new URLSearchParams(designToParams(design({ stems: { "rose-red": 12 } }))).toString().length < 80, "short address");
+
+  assert.deepEqual(designFromParams(new URLSearchParams(""), catalog), emptyDesign(catalog));
+  assert.deepEqual(designFromParams(new URLSearchParams("s=star&w=gold-leaf&r=&f=..,rose-red.x"), catalog), emptyDesign(catalog), "a broken address gives the starting design");
+  assert.deepEqual(
+    designFromParams(new URLSearchParams("f=rose-red.9999,tulip-blue.3,lily-white.-4,lily-pink.2.5"), catalog).stems,
+    { "rose-red": MAX_STEMS_PER_COLOUR },
+    "unknown flowers are dropped and counts kept within limits",
+  );
+  const redOff = applyCatalogOverrides(catalog, { off: ["rose-red"] });
+  assert.deepEqual(designFromParams(new URLSearchParams("f=rose-red.12,rose-white.12"), redOff).stems, { "rose-white": 12 }, "a switched-off colour is dropped from an old link");
+}
+
+// The drawing
+{
+  const d = design({ shape: "heart", stems: { "rose-red": 14, "lily-white": 3 }, fillers: { "babys-breath": "medium" } });
+  const a = layoutDesign(catalog, d);
+  assert.deepEqual(layoutDesign(catalog, { ...d }), a, "the same design always draws the same bouquet");
+  assert.deepEqual(layoutDesign(catalog, { ...d, wrap: "kraft", ribbon: "red" }).heads, a.heads, "changing the wrap does not move the flowers");
+  assert.equal(a.heads.length, 17, "one head per stem");
+  assert.ok(a.heads.every((h) => insideShape("heart", h.x, h.y)), "every head sits inside the shape");
+  assert.ok(a.heads.slice(1).every((h, i) => h.y >= a.heads[i].y), "drawn back to front");
+  assert.equal(a.babysBreath.length, 8);
+  assert.notDeepEqual(layoutDesign(catalog, design({ ...d, stems: { "rose-red": 15, "lily-white": 3 } })).heads.map((h) => h.x), a.heads.map((h) => h.x), "a different design draws differently");
+  for (const shape of ["classic", "dome", "heart"] as const) {
+    const big = layoutDesign(catalog, design({ shape, stems: { "rose-red": 200 } }));
+    assert.equal(big.heads.length, MAX_DRAWN_HEADS, "very large bouquets draw at most the cap");
+    assert.ok(big.heads.every((h) => insideShape(shape, h.x, h.y)), `${shape}: nothing falls outside`);
+  }
+}
+
+// Every flower colour points at a picture that exists, and every price ends off-round.
+{
+  for (const c of catalog.colours) {
+    assert.ok(existsSync(join(process.cwd(), "public", c.image)), `picture for ${c.id} is missing: ${c.image}`);
+  }
+  const round = (n: number) => n > 0 && n % 50 === 0;
+  for (const k of catalog.kinds) assert.ok(!round(k.pricePerStem), `${k.name} at ৳${k.pricePerStem} is a flat round price`);
+  assert.ok(!round(catalog.baseFee), "the making charge is a flat round price");
+}
+
+console.log("builder: all checks passed");
