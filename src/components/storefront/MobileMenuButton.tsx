@@ -70,6 +70,7 @@ export default function MobileMenuButton({ segments }: { segments: Segment[] }) 
               {s.name}
             </Link>
           ))}
+          <Link href="/build" className="mobile-nav-link">{t("nav.buildBouquet")}</Link>
           {segments.length === 0 && (
             <span className="mobile-nav-link" style={{ color: "var(--ink-soft)", pointerEvents: "none" }}>
               {t("nav.noCategories")}

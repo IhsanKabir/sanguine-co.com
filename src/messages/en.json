@@ -16,7 +16,8 @@
     "closeMenu": "Close menu",
     "siteNavigation": "Site navigation",
     "categories": "Categories",
-    "noCategories": "No categories yet"
+    "noCategories": "No categories yet",
+    "buildBouquet": "Build a bouquet"
   },
   "topbar": {
     "announcement": "Free delivery over {threshold} · Cash on delivery across Bangladesh",

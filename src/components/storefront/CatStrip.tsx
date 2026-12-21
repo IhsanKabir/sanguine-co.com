@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 
 type Segment = { id: string; name: string };
@@ -25,6 +26,8 @@ export default function CatStrip({
   inline?: boolean;
 }) {
   const pathname = usePathname();
+  const t = useTranslations("nav");
+  const building = pathname.endsWith("/build");
   const chips = segments.map((c) => {
     const isActive = pathname.includes(`/shop/${c.id}`);
     return (
@@ -38,6 +41,13 @@ export default function CatStrip({
       </Link>
     );
   });
+
+  // The bouquet builder, beside the categories (owner, 21 Dec: live).
+  chips.push(
+    <Link key="build" href="/build" className={"cat-chip" + (building ? " active" : "")} aria-current={building ? "page" : undefined}>
+      {t("buildBouquet")}
+    </Link>,
+  );
 
   if (inline) {
     return <div className="nav-cats">{chips}</div>;

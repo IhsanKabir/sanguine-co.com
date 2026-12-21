@@ -16,7 +16,8 @@
     "closeMenu": "মেনু বন্ধ করুন",
     "siteNavigation": "সাইট নেভিগেশন",
     "categories": "ক্যাটাগরি",
-    "noCategories": "এখনো কোনো ক্যাটাগরি নেই"
+    "noCategories": "এখনো কোনো ক্যাটাগরি নেই",
+    "buildBouquet": "তোড়া সাজান"
   },
   "topbar": {
     "announcement": "{threshold}-এর বেশি অর্ডারে ফ্রি ডেলিভারি · সারা দেশে ক্যাশ অন ডেলিভারি",
