@@ -109,7 +109,8 @@ export default function BuilderClient({ catalog, advancePct, laterAdvancePct, wh
         {palette.ghost
           ? <p className="bld-drop-hint" role="status">{palette.ghost.over ? t("dropToAdd") : t("dragIntoBouquet")}</p>
           : priced.stems > 0 && <p className="bld-move-hint">{layout.pinned ? t("moveHintOut") : t("moveHint")}</p>}
-        {priced.stems === 0 && (
+        {/* The ideas card steps aside while a flower is dragged in, so the drop spot shows. */}
+        {priced.stems === 0 && !palette.ghost && (
           <div className="bld-empty">
             <p>{t("emptyHint")}</p>
             <div className="bld-ideas">
