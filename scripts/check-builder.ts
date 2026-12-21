@@ -5,13 +5,14 @@ import { join } from "node:path";
 import {
   DEFAULT_BUILDER_CATALOG as catalog,
   applyCatalogOverrides,
+  ladderPrice,
   parseCatalogOverrides,
 } from "../src/lib/builder/catalog";
 import { designFromParams, designToParams, emptyDesign, MAX_STEMS_PER_COLOUR, type Design } from "../src/lib/builder/design";
-import { extraGroupTotal, priceDesign } from "../src/lib/builder/price";
+import { MAKING_LABEL, extraGroupTotal, priceDesign } from "../src/lib/builder/price";
 import { MAX_DRAWN_HEADS, insideShape, layoutDesign } from "../src/lib/builder/layout";
 import { searchBuilder } from "../src/lib/builder/search";
-import { arrangeForMe, designSummary, groupCount, moveFlower, setFiller, setShape, stepExtra, stepStems } from "../src/lib/builder/edit";
+import { addFlowerAt, arrangeForMe, designSummary, groupCount, moveFlower, removeFlower, setFiller, setShape, stepExtra, stepStems } from "../src/lib/builder/edit";
 
 const design = (patch: Partial<Design>): Design => ({ ...emptyDesign(catalog), ...patch });
 const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" ");
@@ -24,7 +25,21 @@ const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" "
 
   const heart = priceDesign(catalog, design({ shape: "heart", stems: { "rose-red": 20 } }));
   assert.equal(heart.stems, 20);
-  assert.equal(heart.total, catalog.baseFee + 20 * 45, "20 roses = making charge + 20 stems");
+  assert.equal(heart.total, 1305, "20 roses priced on the ready-bouquet ladder, between 12 (990) and 25 (1,500)");
+  assert.equal(heart.makingIncluded, true);
+  assert.ok(!heart.lines.some((l) => l.label === MAKING_LABEL), "roses already include the making charge");
+  for (const [n, price] of [[12, 990], [25, 1500], [50, 2950], [100, 5000]] as const) {
+    assert.equal(priceDesign(catalog, design({ shape: "dome", stems: { "rose-red": n } })).total, price, `${n} roses = the ready bouquet's ৳${price} (owner, 21 Dec)`);
+  }
+  assert.equal(priceDesign(catalog, design({ stems: { "rose-red": 6, "rose-pink": 6 } })).total, 990, "12 roses in two colours are still 12 roses");
+  const rose = catalog.kinds.find((k) => k.id === "rose")!.ladder!;
+  assert.equal(ladderPrice(rose, 10), 915, "below the first step, at the first stretch's rate, ending in 5");
+  assert.equal(ladderPrice(rose, 120), 5825, "past the last step, at the last stretch's rate");
+  for (let n = 10; n <= 120; n++) {
+    assert.ok(ladderPrice(rose, n) > ladderPrice(rose, n - 1) || n === 10, `${n} roses cost more than ${n - 1}`);
+    const p = ladderPrice(rose, n);
+    assert.ok(rose.some((s) => s.stems === n) || p % 10 === 5, `${n} roses at ৳${p} ends in 5`);
+  }
   assert.deepEqual(heart.problems, []);
 
   assert.match(problems(design({ stems: { "rose-red": 5 } })), /at least 10/, "standard roses need 10 stems");
@@ -42,7 +57,9 @@ const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" "
     fillers: { "babys-breath": "full" },
     extras: { "crochet-rose": 1, "crochet-lily": 1, keychain: 1 },
   }));
-  assert.equal(rich.total, catalog.baseFee + 3 * 995 + 10 * 45 + full + 995 + 500 + 315, "filler and extras added");
+  assert.equal(rich.total, ladderPrice(rose, 10) + 3 * 995 + full + 995 + 500 + 315, "filler and extras added; roses carry the making");
+  const lilies = priceDesign(catalog, design({ stems: { "lily-white": 2 } }));
+  assert.equal(lilies.total, catalog.baseFee + 2 * 995, "without roses the making charge is added");
   assert.ok(rich.lines.some((l) => l.label === "Baby's breath (full)"));
 
   assert.equal(extraGroupTotal([995, 500], 0), 0);
@@ -52,7 +69,7 @@ const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" "
 
   const lilyOff = applyCatalogOverrides(catalog, { off: ["lily"] });
   const priced = priceDesign(lilyOff, design({ stems: { "lily-white": 3, "rose-red": 10, "tulip-blue": 4 } }));
-  assert.equal(priced.total, lilyOff.baseFee + 10 * 45, "switched-off and unknown flowers are not charged");
+  assert.equal(priced.total, ladderPrice(rose, 10), "switched-off and unknown flowers are not charged");
   assert.match(priced.problems.join(" "), /not available/, "and the customer is told");
 }
 
@@ -161,7 +178,7 @@ const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" "
   const d = design({ stems: { "rose-red": 12 }, fillers: { "babys-breath": "light" }, wrap: "black-gold", ribbon: "gold" });
   const priced = priceDesign(catalog, d);
   const text = designSummary(catalog, d, priced, "https://sanguine-co.com/en/build?s=classic", (n) => `Tk ${n}`);
-  for (const part of ["Rose, red x12", "Baby's breath (light)", "Black and gold", "Gold", `Total: Tk ${priced.total}`, "https://sanguine-co.com/en/build?s=classic"]) {
+  for (const part of ["Roses, 12 red (wrap and making included)", "Baby's breath (light)", "Black and gold", "Gold", `Total: Tk ${priced.total}`, "https://sanguine-co.com/en/build?s=classic"]) {
     assert.ok(text.includes(part), `summary is missing "${part}"`);
   }
   assert.ok(!text.includes(String.fromCharCode(8212)), "no em dashes in the summary");
@@ -236,6 +253,36 @@ const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" "
   assert.ok(searchBuilder(catalog, "ক্রুশ").others.includes("crochet-lily"), "crochet in Bangla finds the crochet flowers");
   assert.deepEqual(searchBuilder(catalog, "xyz"), { colours: [], others: [] });
   assert.deepEqual(searchBuilder(catalog, "   "), { colours: [], others: [] });
+}
+
+// Drag and drop between the list and the bouquet.
+{
+  const d = design({ stems: { "rose-red": 10, "lily-white": 1 } });
+  const lay = layoutDesign(catalog, d);
+  const added = addFlowerAt(catalog, d, lay.heads, "gerbera-orange", 20, -60);
+  assert.equal(added.stems["gerbera-orange"], 1, "a flower dropped in adds one stem");
+  const after = layoutDesign(catalog, added);
+  const g = after.heads.find((h) => h.key === "gerbera-orange.0")!;
+  assert.deepEqual([g.x, g.y], [20, -60], "it stands where it was dropped");
+  assert.equal(after.heads.at(-1)!.key, "gerbera-orange.0", "in front");
+  for (const h of lay.heads) {
+    const now = after.heads.find((x) => x.key === h.key)!;
+    assert.ok(Math.abs(now.x - h.x) <= 0.5 && Math.abs(now.y - h.y) <= 0.5, `${h.key} stayed put when a flower was added`);
+  }
+  const firstRose = addFlowerAt(catalog, design({}), [], "rose-pink", 0, 0);
+  assert.equal(firstRose.stems["rose-pink"], 10, "dropping the first rose brings the 10-stem minimum");
+
+  const gone = removeFlower(added, after.heads, "rose-red.3");
+  assert.equal(gone.stems["rose-red"], 9, "dragging a flower out removes that stem");
+  const left = layoutDesign(catalog, gone);
+  const was = (k: string) => after.heads.find((h) => h.key === k)!;
+  const is = (k: string) => left.heads.find((h) => h.key === k)!;
+  assert.deepEqual([is("rose-red.3").x, is("rose-red.3").y], [Math.round(was("rose-red.4").x), Math.round(was("rose-red.4").y)], "the roses after it keep their places under new numbers");
+  assert.deepEqual([is("lily-white.0").x, is("lily-white.0").y], [Math.round(was("lily-white.0").x), Math.round(was("lily-white.0").y)], "other flowers stay put");
+  assert.ok(!left.heads.some((h) => h.key === "rose-red.9"));
+  const last = removeFlower(added, after.heads, "gerbera-orange.0");
+  assert.ok(!("gerbera-orange" in last.stems), "removing the only stem removes the colour");
+  assert.equal(removeFlower(d, lay.heads, "rose-red.99"), d, "a flower that is not there changes nothing");
 }
 
 console.log("builder: all checks passed");

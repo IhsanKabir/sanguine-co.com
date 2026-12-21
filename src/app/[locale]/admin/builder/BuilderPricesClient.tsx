@@ -7,6 +7,7 @@ import {
   applyCatalogOverrides,
   type BuilderCatalog,
   type CatalogOverrides,
+  type LadderStep,
 } from "@/lib/builder/catalog";
 
 interface Props {
@@ -31,12 +32,39 @@ function overridesFrom(defaults: BuilderCatalog, c: BuilderCatalog): CatalogOver
     ])),
     wrapPrices: changed(c.wraps.map((w, i) => [w.id, w.price, defaults.wraps[i].price])),
     extraPrices: changed(c.extraGroups.map((g, i) => [g.id, g.prices, defaults.extraGroups[i].prices])),
+    ladders: changed(c.kinds.flatMap((k, i) => (k.ladder ? [[k.id, k.ladder, defaults.kinds[i].ladder ?? []] as [string, LadderStep[], LadderStep[]]] : []))),
     off: all.filter((x) => !x.available).map((x) => x.id),
     limits: c.limits,
   };
 }
 
 const taka = (v: string) => Math.max(0, Math.round(Number(v) || 0));
+
+/** "12:990, 25:1500" to ladder steps; null if any part does not read or the steps do not climb. */
+function readLadder(text: string): LadderStep[] | null {
+  const steps = text.split(",").map((part) => part.trim()).filter(Boolean).map((part) => {
+    const m = /^(\d{1,3})\s*[:=]\s*(\d{1,6})$/.exec(part);
+    return m ? { stems: Number(m[1]), price: Number(m[2]) } : null;
+  });
+  if (steps.length === 0 || steps.length > 8 || steps.some((s) => s === null)) return null;
+  const ok = steps as LadderStep[];
+  return ok.every((s, i) => i === 0 || (s.stems > ok[i - 1].stems && s.price > ok[i - 1].price)) ? ok : null;
+}
+
+/** A ladder typed as "stems:price" pairs; kept only once it reads cleanly. */
+function LadderInput({ name, steps, onChange }: { name: string; steps: LadderStep[]; onChange: (s: LadderStep[]) => void }) {
+  const [text, setText] = useState(steps.map((s) => `${s.stems}:${s.price}`).join(", "));
+  const parsed = readLadder(text);
+  return (
+    <div style={{ minWidth: 240 }}>
+      <input aria-label={`${name} bouquet prices, stems:price`} value={text} style={{ width: "100%" }}
+        onChange={(e) => { setText(e.target.value); const l = readLadder(e.target.value); if (l) onChange(l); }} />
+      <div style={{ fontSize: 11, color: parsed ? "var(--ink-soft)" : "var(--err)" }}>
+        {parsed ? "Stems:price, wrap and making included (same as the ready bouquets)" : "Write it like 12:990, 25:1500; each step more stems and a higher price"}
+      </div>
+    </div>
+  );
+}
 
 export default function BuilderPricesClient({ defaults, saved }: Props) {
   const initial = useMemo(() => applyCatalogOverrides(defaults, saved), [defaults, saved]);
@@ -78,13 +106,15 @@ export default function BuilderPricesClient({ defaults, saved }: Props) {
         <h3>Flowers (price per stem)</h3>
         <div className="table" style={{ border: "none" }}>
           <table>
-            <thead><tr><th>Flower</th><th>৳ a stem</th><th>Sold</th><th>Colours</th></tr></thead>
+            <thead><tr><th>Flower</th><th>৳ a stem (or bouquet prices)</th><th>Sold</th><th>Colours</th></tr></thead>
             <tbody>
               {c.kinds.map((k) => (
                 <tr key={k.id}>
                   <td>{k.name}{k.minStems > 1 && <div style={{ fontSize: 11, color: "var(--ink-soft)" }}>at least {k.minStems} stems</div>}</td>
-                  <td><input aria-label={`${k.name} price per stem`} type="number" min={1} style={{ width: 90 }} value={k.pricePerStem}
-                    onChange={(e) => setC({ ...c, kinds: c.kinds.map((x) => (x.id === k.id ? { ...x, pricePerStem: taka(e.target.value) } : x)) })} /></td>
+                  <td>{k.ladder
+                    ? <LadderInput name={k.name} steps={k.ladder} onChange={(ladder) => setC({ ...c, kinds: c.kinds.map((x) => (x.id === k.id ? { ...x, ladder } : x)) })} />
+                    : <input aria-label={`${k.name} price per stem`} type="number" min={1} style={{ width: 90 }} value={k.pricePerStem}
+                      onChange={(e) => setC({ ...c, kinds: c.kinds.map((x) => (x.id === k.id ? { ...x, pricePerStem: taka(e.target.value) } : x)) })} />}</td>
                   <td><Switch on={k.available} onClick={() => toggle("kinds", k.id)} label={k.name} /></td>
                   <td style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                     {c.colours.filter((col) => col.kind === k.id).map((col) => (

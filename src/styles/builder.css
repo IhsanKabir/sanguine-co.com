@@ -154,3 +154,25 @@ body:has(.bld-bar) .floating-chat { bottom: 96px; }
 .bld-name small { color: var(--ink-soft); font-size: 13px; font-weight: 400; }
 .bld-found-other { justify-self: start; border: 1px dashed var(--purple-400); background: var(--purple-50); color: var(--purple-900);
   border-radius: 14px; padding: 10px 14px; font: 500 14px/1.3 var(--sans); text-align: left; cursor: pointer; }
+
+/* Drag and drop between the list and the bouquet. Flower pictures in the list can be picked
+   up (they do not scroll the page; the rest of the row does); the picture follows the finger,
+   the bouquet lights up when it is over it, and a flower dragged out fades before it goes. */
+.bld-thumb { flex: none; padding: 0; border: 1px dashed transparent; border-radius: 12px; background: transparent;
+  cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.bld-thumb img { display: block; width: 52px; height: 52px; object-fit: contain; pointer-events: none; }
+@media (hover: hover) { .bld-thumb:hover { border-color: var(--purple-400); background: var(--purple-50); } }
+.bld-thumb:active { cursor: grabbing; }
+.bld-drag-tip { margin: 0; font-size: 12px; color: var(--ink-soft); }
+.bld-ghost { position: fixed; z-index: 60; width: 76px; height: 76px; margin: -38px 0 0 -38px; pointer-events: none;
+  background: center / contain no-repeat; filter: drop-shadow(0 10px 14px rgb(40 20 60 / .35)); transform: scale(1.05); opacity: .85; }
+.bld-ghost.is-over { opacity: 1; transform: scale(1.2); }
+.bld-picture.is-drop-target .bld-sketch { outline: 2px dashed var(--purple-400); outline-offset: -2px; border-radius: 22px; background: rgb(255 255 255 / .5); }
+.bld-drop-hint { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); margin: 0; white-space: nowrap; z-index: 2;
+  background: var(--purple-900); color: var(--cream); border-radius: 999px; padding: 6px 14px; font-size: 12px; pointer-events: none; }
+.bld-drop-hint.is-remove { background: var(--err); }
+.bld-sketch [data-key].is-leaving { opacity: .4; }
+/* While a flower is held, its own message replaces the general hint, and the flower stays in
+   sight under the finger even outside the drawing (on its way out of the bouquet). */
+.bld-picture:has(.bld-drop-hint) .bld-move-hint { display: none; }
+.bld-sketch { overflow: visible; }

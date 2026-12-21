@@ -1,16 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { SHAPES, type BuilderCatalog, type FillerLevel, type Shape } from "@/lib/builder/catalog";
 import { designFromParams, designToParams, emptyDesign, type Design } from "@/lib/builder/design";
 import { priceDesign } from "@/lib/builder/price";
-import { arrangeForMe, designSummary, moveFlower, setFiller, setRibbon, setShape, setWrap, stepExtra, stepStems } from "@/lib/builder/edit";
+import { addFlowerAt, arrangeForMe, designSummary, moveFlower, removeFlower, setFiller, setRibbon, setShape, setWrap, stepExtra, stepStems } from "@/lib/builder/edit";
 import { layoutDesign } from "@/lib/builder/layout";
 import { depositForQuote } from "@/lib/pricing";
 import { trackPixel } from "@/lib/meta-pixel";
 import { formatBdt } from "@/lib/utils";
 import MovableSketch from "./MovableSketch";
+import { usePaletteDrag } from "./usePaletteDrag";
 import BuilderReview from "./BuilderReview";
 import { FinishPanel, FlowersPanel, WrapPanel } from "./BuilderPanels";
 
@@ -81,6 +82,18 @@ export default function BuilderClient({ catalog, advancePct, laterAdvancePct, wh
     change((d) => moveFlower(d, layoutDesign(catalog, d).heads, key, x, y));
   }, [catalog, change]);
 
+  // Dragging flowers out of the bouquet, and in from the list (each uses the layout of the
+  // design it was dropped on, so the flowers already there stay put).
+  const onRemove = useCallback((key: string) => {
+    change((d) => removeFlower(d, layoutDesign(catalog, d).heads, key));
+  }, [catalog, change]);
+  const onDropNew = useCallback((colourId: string, x: number, y: number) => {
+    change((d) => addFlowerAt(catalog, d, layoutDesign(catalog, d).heads, colourId, x, y));
+  }, [catalog, change]);
+  const onTapNew = useCallback((colourId: string) => change((d) => stepStems(catalog, d, colourId, 1)), [catalog, change]);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const palette = usePaletteDrag(svgRef, onDropNew, onTapNew);
+
   const layout = useMemo(() => layoutDesign(catalog, design), [catalog, design]);
   const priced = useMemo(() => priceDesign(catalog, design), [catalog, design]);
   const ready = priced.problems.length === 0;
@@ -90,10 +103,12 @@ export default function BuilderClient({ catalog, advancePct, laterAdvancePct, wh
 
   return (
     <div className="bld">
-      <div className="bld-picture">
-        <MovableSketch catalog={catalog} design={design} layout={layout} onMove={onMove}
+      <div className={"bld-picture" + (palette.ghost?.over ? " is-drop-target" : "")}>
+        <MovableSketch catalog={catalog} design={design} layout={layout} onMove={onMove} onRemove={onRemove} svgRef={svgRef}
           className="bld-sketch" title={t("sketchTitle")} />
-        {priced.stems > 0 && !layout.pinned && <p className="bld-move-hint">{t("moveHint")}</p>}
+        {palette.ghost
+          ? <p className="bld-drop-hint" role="status">{palette.ghost.over ? t("dropToAdd") : t("dragIntoBouquet")}</p>
+          : priced.stems > 0 && <p className="bld-move-hint">{layout.pinned ? t("moveHintOut") : t("moveHint")}</p>}
         {priced.stems === 0 && (
           <div className="bld-empty">
             <p>{t("emptyHint")}</p>
@@ -131,7 +146,8 @@ export default function BuilderClient({ catalog, advancePct, laterAdvancePct, wh
         <div role="tabpanel" id={`bld-panel-${tab}`} aria-labelledby={`bld-tab-${tab}`} className="bld-panel">
           {tab === "flowers" && (
             <FlowersPanel catalog={catalog} design={design} money={money} locale={locale}
-              onStep={(id, dir) => change((d) => stepStems(catalog, d, id, dir))} onShowFinishing={() => setTab("finishing")} />
+              onStep={(id, dir) => change((d) => stepStems(catalog, d, id, dir))} onShowFinishing={() => setTab("finishing")}
+              onPick={palette.start} />
           )}
           {tab === "wrapping" && (
             <WrapPanel catalog={catalog} design={design} money={money}
@@ -157,6 +173,11 @@ export default function BuilderClient({ catalog, advancePct, laterAdvancePct, wh
           <button type="button" className="bld-send" disabled={!ready} onClick={() => setReviewing(true)}>{t("review")}</button>
         </div>
       </div>
+
+      {palette.ghost && (
+        <div className={"bld-ghost" + (palette.ghost.over ? " is-over" : "")} aria-hidden="true"
+          style={{ left: palette.ghost.x, top: palette.ghost.y, backgroundImage: `url(${palette.ghost.image})` }} />
+      )}
 
       <BuilderReview open={reviewing} onClose={() => setReviewing(false)} priced={priced} money={money}
         advanceSoon={advanceSoon} advanceLater={advanceLater} whatsappHref={whatsappHref}

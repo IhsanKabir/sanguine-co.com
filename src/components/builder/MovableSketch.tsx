@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { useTranslations } from "next-intl";
 import type { BuilderCatalog } from "@/lib/builder/catalog";
 import type { Design } from "@/lib/builder/design";
 import type { BouquetLayout } from "@/lib/builder/layout";
@@ -12,11 +13,29 @@ interface Props {
   layout: BouquetLayout;
   /** A flower was dropped at (x, y) in the drawing's flower coordinates. */
   onMove: (key: string, x: number, y: number) => void;
+  /** A flower was dragged out of the drawing and let go there. */
+  onRemove: (key: string) => void;
+  /** The drawing's element, shared with the page so flowers can be dropped in from the list. */
+  svgRef: RefObject<SVGSVGElement>;
   className?: string;
   title?: string;
 }
 
-interface Drag { key: string; pointerId: number; dx: number; dy: number; startX: number; startY: number; x: number; y: number; moved: boolean }
+interface Drag { key: string; pointerId: number; dx: number; dy: number; startX: number; startY: number; x: number; y: number; moved: boolean; out: boolean }
+
+/** Screen point to the drawing's flower coordinates. */
+export function clientToFlower(svg: SVGSVGElement | null, clientX: number, clientY: number): [number, number] | null {
+  const m = svg?.getScreenCTM();
+  if (!m) return null;
+  const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
+  return [p.x, p.y - HEADS_OFFSET_Y];
+}
+
+/** Is the screen point over the drawing? */
+export function overDrawing(svg: SVGSVGElement | null, clientX: number, clientY: number): boolean {
+  const r = svg?.getBoundingClientRect();
+  return !!r && clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+}
 
 /** Smallest move (in drawing units) that counts as a drag rather than a tap. */
 const MIN_MOVE = 3;
@@ -27,23 +46,18 @@ const MIN_MOVE = 3;
  * removed when it is let go, so no movement is lost however fast the finger is; the page and its
  * price are told only once, when the flower is dropped.
  */
-export default function MovableSketch({ catalog, design, layout, onMove, className, title }: Props) {
-  const svg = useRef<SVGSVGElement>(null);
+export default function MovableSketch({ catalog, design, layout, onMove, onRemove, svgRef: svg, className, title }: Props) {
+  const t = useTranslations("builder");
   const drag = useRef<Drag | null>(null);
   const stop = useRef<(() => void) | null>(null);
   const onMoveRef = useRef(onMove);
-  const [shown, setShown] = useState<{ key: string; x: number; y: number } | null>(null);
+  const onRemoveRef = useRef(onRemove);
+  const [shown, setShown] = useState<{ key: string; x: number; y: number; out: boolean } | null>(null);
 
-  useEffect(() => { onMoveRef.current = onMove; }, [onMove]);
+  useEffect(() => { onMoveRef.current = onMove; onRemoveRef.current = onRemove; }, [onMove, onRemove]);
   useEffect(() => () => stop.current?.(), []);
 
-  /** Screen point to the drawing's flower coordinates. */
-  const toLocal = (clientX: number, clientY: number): [number, number] | null => {
-    const m = svg.current?.getScreenCTM();
-    if (!m) return null;
-    const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
-    return [p.x, p.y - HEADS_OFFSET_Y];
-  };
+  const toLocal = (clientX: number, clientY: number) => clientToFlower(svg.current, clientX, clientY);
 
   const onHeadPointerDown = (key: string, e: ReactPointerEvent<SVGGElement>) => {
     if ((e.pointerType === "mouse" && e.button !== 0) || drag.current) return;
@@ -51,8 +65,8 @@ export default function MovableSketch({ catalog, design, layout, onMove, classNa
     const at = toLocal(e.clientX, e.clientY);
     if (!head || !at) return;
     e.preventDefault();
-    drag.current = { key, pointerId: e.pointerId, dx: head.x - at[0], dy: head.y - at[1], startX: head.x, startY: head.y, x: head.x, y: head.y, moved: false };
-    setShown({ key, x: head.x, y: head.y });
+    drag.current = { key, pointerId: e.pointerId, dx: head.x - at[0], dy: head.y - at[1], startX: head.x, startY: head.y, x: head.x, y: head.y, moved: false, out: false };
+    setShown({ key, x: head.x, y: head.y, out: false });
 
     const move = (ev: PointerEvent) => {
       const d = drag.current;
@@ -60,14 +74,17 @@ export default function MovableSketch({ catalog, design, layout, onMove, classNa
       const p = toLocal(ev.clientX, ev.clientY);
       if (!p) return;
       const x = p[0] + d.dx, y = p[1] + d.dy;
-      drag.current = { ...d, x, y, moved: d.moved || Math.hypot(x - d.startX, y - d.startY) > MIN_MOVE };
-      setShown({ key: d.key, x, y });
+      const out = !overDrawing(svg.current, ev.clientX, ev.clientY);
+      drag.current = { ...d, x, y, out, moved: d.moved || Math.hypot(x - d.startX, y - d.startY) > MIN_MOVE };
+      setShown({ key: d.key, x, y, out });
     };
     const end = (ev: PointerEvent) => {
       const d = drag.current;
       if (!d || ev.pointerId !== d.pointerId) return;
       stop.current?.();
-      if (d.moved && ev.type === "pointerup") onMoveRef.current(d.key, d.x, d.y);
+      if (!d.moved || ev.type !== "pointerup") return;
+      if (d.out) onRemoveRef.current(d.key);
+      else onMoveRef.current(d.key, d.x, d.y);
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", end);
@@ -97,10 +114,13 @@ export default function MovableSketch({ catalog, design, layout, onMove, classNa
       el.removeEventListener("touchstart", hold);
       el.removeEventListener("touchmove", hold);
     };
-  }, []);
+  }, [svg]);
 
   return (
-    <BouquetSketchFromLayout catalog={catalog} design={design} layout={layout} idPrefix="bld"
-      className={className} title={title} svgRef={svg} dragging={shown} onHeadPointerDown={onHeadPointerDown} />
+    <>
+      <BouquetSketchFromLayout catalog={catalog} design={design} layout={layout} idPrefix="bld"
+        className={className} title={title} svgRef={svg} dragging={shown} onHeadPointerDown={onHeadPointerDown} />
+      {shown?.out && <p className="bld-drop-hint is-remove" role="status">{t("dropToRemove")}</p>}
+    </>
   );
 }

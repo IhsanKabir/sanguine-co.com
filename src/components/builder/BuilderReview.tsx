@@ -40,7 +40,7 @@ export default function BuilderReview({ open, onClose, priced, money, advanceSoo
           <tbody>
             {priced.lines.map((l, i) => (
               <tr key={i}>
-                <th scope="row">{l.label}{l.qty > 1 && !l.label.includes(" x") ? <small> × {l.qty}</small> : null}</th>
+                <th scope="row">{l.label}{l.qty > 1 && !l.label.includes(" x") && !l.label.includes("included") ? <small> × {l.qty}</small> : null}</th>
                 <td>{money(l.amount)}</td>
               </tr>
             ))}

@@ -29,6 +29,12 @@ export interface FlowerKind {
   note?: string;
   /** Open blooms drawn for one stem (a lily stem carries 3 or more, plus buds). Default 1. */
   blooms?: number;
+  /**
+   * Bouquet prices by stem count, wrap and making included, the same as the ready bouquets
+   * (owner, 21 Dec: 12 roses ৳990 in the builder too). When set, this flower is priced from the
+   * ladder instead of per stem, and the separate making charge is not added.
+   */
+  ladder?: LadderStep[];
   available: boolean;
 }
 
@@ -43,6 +49,8 @@ export interface FlowerColour {
   source: "own" | "pexels" | "unsplash";
   available: boolean;
 }
+
+export interface LadderStep { stems: number; price: number }
 
 export interface Filler {
   id: string;
@@ -107,7 +115,8 @@ const colour = (kind: string, id: string, label: string, source: FlowerColour["s
 export const DEFAULT_BUILDER_CATALOG: BuilderCatalog = {
   baseFee: 895,
   kinds: [
-    { id: "rose", name: "Rose", pricePerStem: 45, minStems: 10, size: "small", note: "From 10 stems", available: true },
+    { id: "rose", name: "Rose", pricePerStem: 45, minStems: 10, size: "small", note: "From 10 stems, wrap and making included", available: true,
+      ladder: [{ stems: 12, price: 990 }, { stems: 25, price: 1500 }, { stems: 50, price: 2950 }, { stems: 100, price: 5000 }] },
     { id: "premium-rose", name: "Premium rose", pricePerStem: 315, minStems: 1, size: "small", note: "Imported, larger heads, any number", available: true },
     { id: "lily", name: "Lily", pricePerStem: 995, minStems: 1, size: "large", blooms: 3, note: "Each stem has 3 or more blooms, plus buds", available: true },
     { id: "gerbera", name: "Gerbera", pricePerStem: 75, minStems: 1, size: "medium", available: true },
@@ -197,6 +206,10 @@ const price = z.number().int().min(0).max(100_000);
 const limits = z.object({ min: z.number().int().min(1).max(500), max: z.number().int().min(1).max(500) })
   .refine((l) => l.min <= l.max, "The fewest stems cannot be more than the most.");
 
+const ladder = z.array(z.object({ stems: z.number().int().min(1).max(500), price: price.min(1) })).min(1).max(8)
+  .refine((l) => l.every((s, i) => i === 0 || (s.stems > l[i - 1].stems && s.price > l[i - 1].price)),
+    "Each step needs more stems and a higher price than the one before.");
+
 /** What Admin saves: only what the owner changes. */
 export const catalogOverridesSchema = z.object({
   baseFee: price.optional(),
@@ -204,6 +217,8 @@ export const catalogOverridesSchema = z.object({
   fillerPrices: z.record(z.string(), z.object({ light: price, medium: price, full: price }).partial()).optional(),
   wrapPrices: z.record(z.string(), price).optional(),
   extraPrices: z.record(z.string(), z.array(price.min(1)).min(1).max(5)).optional(),
+  /** Ready-bouquet price ladders by flower (roses). */
+  ladders: z.record(z.string(), ladder).optional(),
   /** Ids of flowers, colours, fillers, wraps, ribbons or extras switched off. */
   off: z.array(z.string().max(60)).max(200).optional(),
   limits: z.object({ classic: limits, dome: limits, heart: limits }).partial().optional(),
@@ -222,7 +237,7 @@ export function applyCatalogOverrides(base: BuilderCatalog, o: CatalogOverrides)
   const on = <T extends { id: string; available: boolean }>(item: T): T => ({ ...item, available: item.available && !off.has(item.id) });
   return {
     baseFee: o.baseFee ?? base.baseFee,
-    kinds: base.kinds.map((k) => on({ ...k, pricePerStem: o.stemPrices?.[k.id] ?? k.pricePerStem })),
+    kinds: base.kinds.map((k) => on({ ...k, pricePerStem: o.stemPrices?.[k.id] ?? k.pricePerStem, ladder: o.ladders?.[k.id] ?? k.ladder })),
     colours: base.colours.map(on),
     fillers: base.fillers.map((f) => on({
       ...f,
@@ -241,4 +256,21 @@ export function colourIsOn(catalog: BuilderCatalog, colourId: string): boolean {
   const c = catalog.colours.find((x) => x.id === colourId);
   if (!c || !c.available) return false;
   return catalog.kinds.some((k) => k.id === c.kind && k.available);
+}
+
+/** Ends a worked-out price in 5, the shop's style (৳915, ৳1,225), never flat round. */
+const endInFive = (v: number): number => Math.max(5, Math.round((v - 5) / 10) * 10 + 5);
+
+/**
+ * Price of n stems from a ladder: exactly the owner's price at each step, along the straight
+ * line between steps, and past either end at the rate of the nearest stretch.
+ */
+export function ladderPrice(steps: readonly LadderStep[], n: number): number {
+  const l = [...steps].sort((a, b) => a.stems - b.stems);
+  const hit = l.find((s) => s.stems === n);
+  if (hit) return hit.price;
+  if (l.length === 1) return endInFive((l[0].price / l[0].stems) * n);
+  const i = n < l[0].stems ? 0 : n > l[l.length - 1].stems ? l.length - 2 : l.findIndex((s, j) => j > 0 && s.stems > n) - 1;
+  const a = l[i], b = l[i + 1];
+  return endInFive(a.price + ((b.price - a.price) / (b.stems - a.stems)) * (n - a.stems));
 }

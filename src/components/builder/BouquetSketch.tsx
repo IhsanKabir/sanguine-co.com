@@ -22,7 +22,7 @@ interface Props {
 export interface DragProps {
   svgRef?: Ref<SVGSVGElement>;
   /** The flower being dragged and where it is now; drawn there, in front of the others. */
-  dragging?: { key: string; x: number; y: number } | null;
+  dragging?: { key: string; x: number; y: number; out?: boolean } | null;
   onHeadPointerDown?: (key: string, e: ReactPointerEvent<SVGGElement>) => void;
 }
 
@@ -102,7 +102,7 @@ function Bud({ x, y, len, rot }: { x: number; y: number; len: number; rot: numbe
   );
 }
 
-function Head({ h, lifted, onPointerDown }: { h: PlacedHead; lifted?: boolean; onPointerDown?: DragProps["onHeadPointerDown"] }) {
+function Head({ h, lifted, leaving, onPointerDown }: { h: PlacedHead; lifted?: boolean; leaving?: boolean; onPointerDown?: DragProps["onHeadPointerDown"] }) {
   const tall = h.size === "spike";
   const w = h.w, ht = tall ? w * 2.2 : w;
   const flower = h.blooms > 1
@@ -119,7 +119,7 @@ function Head({ h, lifted, onPointerDown }: { h: PlacedHead; lifted?: boolean; o
     : <image href={h.image} x={-w / 2} y={tall ? -ht * 0.8 : -ht / 2} width={w} height={ht} preserveAspectRatio="xMidYMid meet" />;
   return (
     <g transform={`translate(${h.x},${h.y}) rotate(${h.rotate})${lifted ? " scale(1.1)" : ""}`} data-key={h.key}
-      className={lifted ? "is-lifted" : undefined}
+      className={lifted ? (leaving ? "is-lifted is-leaving" : "is-lifted") : undefined}
       onPointerDown={onPointerDown ? (e) => onPointerDown(h.key, e) : undefined}>
       {flower}
     </g>
@@ -188,7 +188,7 @@ export function BouquetSketchFromLayout({ layout, catalog, design, idPrefix, cla
         </g>
         </g>
         {layout.babysBreath.map((s, i) => <g key={`bb${i}`} transform={`translate(${s.x},${s.y})`}><BabysBreath seed={s.seed} scale={s.scale} /></g>)}
-        <g filter={`url(#${id("shadow")})`}>{headsToDraw(layout.heads, dragging).map((h) => <Head key={h.key} h={h} lifted={dragging?.key === h.key} onPointerDown={onHeadPointerDown} />)}</g>
+        <g filter={`url(#${id("shadow")})`}>{headsToDraw(layout.heads, dragging).map((h) => <Head key={h.key} h={h} lifted={dragging?.key === h.key} leaving={dragging?.key === h.key && !!dragging.out} onPointerDown={onHeadPointerDown} />)}</g>
         <path d={FRONT} fill={`url(#${id("front")})`} fillOpacity={clear ? 0.6 : opacity} stroke={edge} strokeWidth={wrap.accent ? 3 : 2} />
         <g clipPath={`url(#${id("frontclip")})`}>{dots.map((p, i) => <circle key={`dt${i}`} cx={p.x.toFixed(0)} cy={p.y.toFixed(0)} r={3} fill={wrap.accent} fillOpacity={0.7} />)}</g>
         <path d="M150 70 Q 60 150 -10 360" fill="none" stroke={shade(paper, 0.25)} strokeWidth={3} strokeOpacity={0.5} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type PointerEvent as ReactPointerEvent } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { FILLER_LEVELS, colourIsOn, type BuilderCatalog, type FillerLevel, type FlowerColour } from "@/lib/builder/catalog";
@@ -38,6 +38,8 @@ interface FlowersProps {
   onStep: (colourId: string, dir: 1 | -1) => void;
   /** Search found a finishing touch (baby's breath, a keychain): open that tab. */
   onShowFinishing: () => void;
+  /** A finger or mouse went down on a flower picture: it may be dragged into the bouquet. */
+  onPick: (colourId: string, image: string, e: ReactPointerEvent) => void;
 }
 
 interface ColourRowProps {
@@ -48,17 +50,23 @@ interface ColourRowProps {
   /** In search results the flower's name is shown with the colour ("Red rose"). */
   withKind?: boolean;
   onStep: (colourId: string, dir: 1 | -1) => void;
+  onPick: FlowersProps["onPick"];
 }
 
 /** One colour of one flower: its picture, its name and plus and minus. */
-function ColourRow({ catalog, colour, design, locale, withKind, onStep }: ColourRowProps) {
+function ColourRow({ catalog, colour, design, locale, withKind, onStep, onPick }: ColourRowProps) {
+  const t = useTranslations("builder");
   const kind = catalog.kinds.find((k) => k.id === colour.kind);
   const n = design.stems[colour.id] ?? 0;
   const name = colourName(colour, locale);
   const label = kind ? `${kindName(kind, locale)}, ${name}` : name;
   return (
     <li className={n > 0 ? "is-on" : undefined}>
-      <Image src={colour.image} alt="" width={52} height={52} loading="lazy" />
+      <button type="button" className="bld-thumb" aria-label={t("dragOrAdd", { name: label })}
+        onPointerDown={(e) => onPick(colour.id, colour.image, e)}
+        onClick={(e) => { if (e.detail === 0) onStep(colour.id, 1); }}>
+        <Image src={colour.image} alt="" width={52} height={52} loading="lazy" draggable={false} />
+      </button>
       <span className="bld-name">{withKind && kind ? <>{name} <small>{kindName(kind, locale)}</small></> : name}</span>
       <Stepper label={label} value={n} onStep={(dir) => onStep(colour.id, dir)} />
     </li>
@@ -66,7 +74,7 @@ function ColourRow({ catalog, colour, design, locale, withKind, onStep }: Colour
 }
 
 /** The search box and, while something is typed, what it found. */
-function FlowerSearch({ catalog, design, locale, onStep, onShowFinishing, query, setQuery }: FlowersProps & { query: string; setQuery: (q: string) => void }) {
+function FlowerSearch({ catalog, design, locale, onStep, onShowFinishing, onPick, query, setQuery }: FlowersProps & { query: string; setQuery: (q: string) => void }) {
   const t = useTranslations("builder");
   const found = useMemo(() => searchBuilder(catalog, query), [catalog, query]);
   const typed = query.trim().length > 0;
@@ -82,7 +90,7 @@ function FlowerSearch({ catalog, design, locale, onStep, onShowFinishing, query,
         <div className="bld-results" aria-live="polite">
           {found.colours.length > 0 && (
             <ul className="bld-kind bld-found">
-              {found.colours.map((c) => <ColourRow key={c.id} catalog={catalog} colour={c} design={design} locale={locale} withKind onStep={onStep} />)}
+              {found.colours.map((c) => <ColourRow key={c.id} catalog={catalog} colour={c} design={design} locale={locale} withKind onStep={onStep} onPick={onPick} />)}
             </ul>
           )}
           {found.others.length > 0 && (
@@ -99,12 +107,13 @@ function FlowerSearch({ catalog, design, locale, onStep, onShowFinishing, query,
 
 /** The search, then every flower that is on, with its colours and a plus and minus for each. */
 export function FlowersPanel(props: FlowersProps) {
-  const { catalog, design, money, locale, onStep } = props;
+  const { catalog, design, money, locale, onStep, onPick } = props;
   const t = useTranslations("builder");
   const [query, setQuery] = useState("");
   return (
     <div className="bld-kinds">
       <FlowerSearch {...props} query={query} setQuery={setQuery} />
+      <p className="bld-drag-tip">{t("dragTip")}</p>
       {query.trim() === "" && catalog.kinds.filter((k) => k.available).map((kind) => {
         const colours = catalog.colours.filter((c) => c.kind === kind.id && colourIsOn(catalog, c.id));
         if (colours.length === 0) return null;
@@ -114,11 +123,13 @@ export function FlowersPanel(props: FlowersProps) {
           <section key={kind.id} className={"bld-kind" + (total > 0 ? " is-on" : "")} aria-labelledby={`k-${kind.id}`}>
             <header>
               <h3 id={`k-${kind.id}`}>{kindName(kind, locale)}</h3>
-              <span className="bld-each">{t("perStem", { price: money(kind.pricePerStem) })}</span>
+              <span className="bld-each">{kind.ladder
+                ? kind.ladder.map((step) => t("ladderStep", { n: step.stems, price: money(step.price) })).join(" · ")
+                : t("perStem", { price: money(kind.pricePerStem) })}</span>
               {note && <p>{note}</p>}
             </header>
             <ul>
-              {colours.map((c) => <ColourRow key={c.id} catalog={catalog} colour={c} design={design} locale={locale} onStep={onStep} />)}
+              {colours.map((c) => <ColourRow key={c.id} catalog={catalog} colour={c} design={design} locale={locale} onStep={onStep} onPick={onPick} />)}
             </ul>
           </section>
         );
