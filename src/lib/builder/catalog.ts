@@ -89,6 +89,8 @@ export interface Extra {
   id: string;
   group: string;
   name: string;
+  /** Cut-out from the owner's own photo, drawn in the bouquet picture; drawn by hand when missing. */
+  image?: string;
   available: boolean;
 }
 
@@ -193,10 +195,10 @@ export const DEFAULT_BUILDER_CATALOG: BuilderCatalog = {
     { id: "crochet-flower", name: "Crochet flower", prices: [995, 500], max: 3 },
   ],
   extras: [
-    { id: "keychain", group: "keychain", name: "Crochet keychain", available: true },
+    { id: "keychain", group: "keychain", name: "Crochet keychain", image: "/builder/addons/keychain.webp", available: true },
     { id: "crochet-rose", group: "crochet-flower", name: "Crochet rose", available: true },
-    { id: "crochet-sunflower", group: "crochet-flower", name: "Crochet sunflower", available: true },
-    { id: "crochet-lily", group: "crochet-flower", name: "Crochet lily", available: true },
+    { id: "crochet-sunflower", group: "crochet-flower", name: "Crochet sunflower", image: "/builder/addons/crochet-sunflower.webp", available: true },
+    { id: "crochet-lily", group: "crochet-flower", name: "Crochet lily", image: "/builder/addons/crochet-lily.webp", available: true },
   ],
   limits: {
     classic: { min: 1, max: 60 },

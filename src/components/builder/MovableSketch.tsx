@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import type { BuilderCatalog } from "@/lib/builder/catalog";
 import type { Design } from "@/lib/builder/design";
 import type { BouquetLayout } from "@/lib/builder/layout";
-import { BouquetSketchFromLayout, HEADS_OFFSET_Y } from "./BouquetSketch";
+import { BouquetSketchFromLayout, headsCentreY } from "./BouquetSketch";
 
 interface Props {
   catalog: BuilderCatalog;
@@ -23,12 +23,12 @@ interface Props {
 
 interface Drag { key: string; pointerId: number; dx: number; dy: number; startX: number; startY: number; x: number; y: number; moved: boolean; out: boolean }
 
-/** Screen point to the drawing's flower coordinates. */
-export function clientToFlower(svg: SVGSVGElement | null, clientX: number, clientY: number): [number, number] | null {
+/** Screen point to the drawing's flower coordinates (the bouquet is drawn at `scale`). */
+export function clientToFlower(svg: SVGSVGElement | null, clientX: number, clientY: number, scale: number): [number, number] | null {
   const m = svg?.getScreenCTM();
   if (!m) return null;
   const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
-  return [p.x, p.y - HEADS_OFFSET_Y];
+  return [p.x / scale, (p.y - headsCentreY(scale)) / scale];
 }
 
 /** Is the screen point over the drawing? */
@@ -57,7 +57,7 @@ export default function MovableSketch({ catalog, design, layout, onMove, onRemov
   useEffect(() => { onMoveRef.current = onMove; onRemoveRef.current = onRemove; }, [onMove, onRemove]);
   useEffect(() => () => stop.current?.(), []);
 
-  const toLocal = (clientX: number, clientY: number) => clientToFlower(svg.current, clientX, clientY);
+  const toLocal = (clientX: number, clientY: number) => clientToFlower(svg.current, clientX, clientY, layout.scale);
 
   const onHeadPointerDown = (key: string, e: ReactPointerEvent<SVGGElement>) => {
     if ((e.pointerType === "mouse" && e.button !== 0) || drag.current) return;

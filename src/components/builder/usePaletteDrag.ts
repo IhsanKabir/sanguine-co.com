@@ -15,14 +15,16 @@ const DRAG_START = 6;
  */
 export function usePaletteDrag(
   svgRef: RefObject<SVGSVGElement>,
+  /** The bouquet's drawn size now (it grows with its flowers). */
+  scale: number,
   onDrop: (colourId: string, x: number, y: number) => void,
   onTap: (colourId: string) => void,
 ): { ghost: Ghost | null; start: (colourId: string, image: string, e: ReactPointerEvent) => void } {
   const [ghost, setGhost] = useState<Ghost | null>(null);
   const stop = useRef<(() => void) | null>(null);
-  const handlers = useRef({ onDrop, onTap });
+  const handlers = useRef({ onDrop, onTap, scale });
 
-  useEffect(() => { handlers.current = { onDrop, onTap }; }, [onDrop, onTap]);
+  useEffect(() => { handlers.current = { onDrop, onTap, scale }; }, [onDrop, onTap, scale]);
   useEffect(() => () => stop.current?.(), []);
 
   const start = useCallback((colourId: string, image: string, e: ReactPointerEvent) => {
@@ -44,7 +46,7 @@ export function usePaletteDrag(
       if (ev.type !== "pointerup") return;
       if (!moved) { handlers.current.onTap(colourId); return; }
       if (!over) return;
-      const p = clientToFlower(svgRef.current, last[0], last[1]);
+      const p = clientToFlower(svgRef.current, last[0], last[1], handlers.current.scale);
       if (p) handlers.current.onDrop(colourId, p[0], p[1]);
     };
     window.addEventListener("pointermove", move);

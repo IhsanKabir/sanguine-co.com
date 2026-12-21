@@ -11,7 +11,7 @@ import {
 } from "../src/lib/builder/catalog";
 import { designFromParams, designToParams, emptyDesign, MAX_STEMS_PER_COLOUR, type Design } from "../src/lib/builder/design";
 import { MAKING_LABEL, extraGroupTotal, priceDesign } from "../src/lib/builder/price";
-import { MAX_DRAWN_HEADS, insideShape, layoutDesign } from "../src/lib/builder/layout";
+import { MAX_DRAWN_HEADS, bouquetScale, insideShape, layoutDesign } from "../src/lib/builder/layout";
 import { searchBuilder } from "../src/lib/builder/search";
 import { addFlowerAt, arrangeForMe, designSummary, groupCount, moveFlower, removeFlower, setFiller, setShape, stepExtra, stepStems } from "../src/lib/builder/edit";
 
@@ -290,6 +290,33 @@ const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" "
   const last = removeFlower(added, after.heads, "gerbera-orange.0");
   assert.ok(!("gerbera-orange" in last.stems), "removing the only stem removes the colour");
   assert.equal(removeFlower(d, lay.heads, "rose-red.99"), d, "a flower that is not there changes nothing");
+}
+
+// Fillers, extras, wrap and ribbon never move a flower; the bouquet grows with its flowers.
+{
+  const base = design({ stems: { "rose-red": 12, "lily-white": 1 } });
+  const where = (d: Design) => layoutDesign(catalog, d).heads.map((h) => `${h.key}@${h.x},${h.y}`).join(" ");
+  const plain = where(base);
+  const changes: Partial<Design>[] = [
+    { fillers: { "babys-breath": "full" } },
+    { fillers: { leaves: "light", "babys-breath": "light" } },
+    { extras: { keychain: 2, "crochet-lily": 1 } },
+    { wrap: "kraft", ribbon: "gold" },
+  ];
+  for (const change of changes) assert.equal(where({ ...base, ...change }), plain, `${JSON.stringify(change)} does not move any flower`);
+
+  const sprigs = layoutDesign(catalog, { ...base, fillers: { "babys-breath": "full" } }).babysBreath;
+  assert.equal(sprigs.length, 13);
+  assert.ok(sprigs.every((s) => insideShape(base.shape, s.x * 0.92, s.y * 0.92)), "baby's breath stays inside the bouquet");
+
+  const size = (n: number) => layoutDesign(catalog, design({ shape: "dome", stems: { "rose-red": n } })).scale;
+  assert.ok(size(10) < size(25) && size(25) < size(60), "more roses, bigger bouquet");
+  assert.equal(bouquetScale(1), 0.62, "a single stem is drawn small, not tiny");
+  assert.ok(size(120) <= 1.12, "and the largest still fits the picture");
+  const one = layoutDesign(catalog, design({ stems: { "lily-white": 1 } }));
+  assert.ok(one.scale < 0.7, "one lily stem (3 blooms) is a small bouquet");
+
+  for (const e of catalog.extras) if (e.image) assert.ok(existsSync(join(process.cwd(), "public", e.image)), `picture for ${e.id} is missing`);
 }
 
 console.log("builder: all checks passed");

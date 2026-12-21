@@ -92,9 +92,9 @@ export default function BuilderClient({ catalog, advancePct, laterAdvancePct, wh
   }, [catalog, change]);
   const onTapNew = useCallback((colourId: string) => change((d) => stepStems(catalog, d, colourId, 1)), [catalog, change]);
   const svgRef = useRef<SVGSVGElement>(null);
-  const palette = usePaletteDrag(svgRef, onDropNew, onTapNew);
-
   const layout = useMemo(() => layoutDesign(catalog, design), [catalog, design]);
+  const palette = usePaletteDrag(svgRef, layout.scale, onDropNew, onTapNew);
+
   const priced = useMemo(() => priceDesign(catalog, design), [catalog, design]);
   const ready = priced.problems.length === 0;
   const advanceSoon = ready ? depositForQuote(priced.total, advancePct) : 0;

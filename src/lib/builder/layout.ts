@@ -31,6 +31,11 @@ export interface BouquetLayout {
   heads: PlacedHead[];
   /** True when the customer has moved flowers by hand. */
   pinned: boolean;
+  /**
+   * How big the whole bouquet is drawn: small for a few stems, full size from about 22
+   * blooms, a little larger past that. Flowers keep about the same size on screen.
+   */
+  scale: number;
   babysBreath: FillerSprig[];
   leaves: FillerLevel | null;
   seed: number;
@@ -108,16 +113,53 @@ export function spreadPoints(shape: Shape, n: number, seed: number, fixed: reado
   return pts;
 }
 
-/** Heads shrink as the bouquet fills so 100 roses still read as roses, not a blur. */
-const density = (n: number) => Math.min(1.15, Math.max(0.5, Math.sqrt(22 / Math.max(n, 1))));
+/**
+ * Baby's breath sprigs around the bouquet's edge, spread evenly, drawn in front of the
+ * flowers' rims: the white halo a florist gives a bouquet, never spilling past the wrap.
+ */
+function sprigsAround(shape: Shape, n: number, seed: number): FillerSprig[] {
+  const r = rng(seed ^ 0x5bd1e995);
+  const taken: [number, number][] = [];
+  const nearEdge = (x: number, y: number) => insideShape(shape, x * 0.95, y * 0.95) && !insideShape(shape, x * 1.32, (y + 20) * 1.32 - 20);
+  return Array.from({ length: n }, (_, i) => {
+    let best: [number, number] = [0, -150], bestD = -1;
+    for (let t = 0; t < 80; t++) {
+      const x = (r() - 0.5) * 300, y = (r() - 0.5) * 320 - 20;
+      if (!nearEdge(x, y)) continue;
+      let dd = 1e9;
+      for (const p of taken) dd = Math.min(dd, (p[0] - x) ** 2 + (p[1] - y) ** 2);
+      if (dd > bestD) { bestD = dd; best = [x, y]; }
+    }
+    taken.push(best);
+    return { x: Math.round(best[0]), y: Math.round(best[1]), scale: 0.75 + r() * 0.3, seed: seed + i };
+  });
+}
+
+/** Blooms at which the bouquet is drawn full size. */
+const FULL_AT = 22;
+/** The bouquet grows with its blooms between these sizes. */
+const SCALE_MIN = 0.62, SCALE_MAX = 1.08;
+
+/** The bouquet's drawn size for this many blooms. */
+export const bouquetScale = (blooms: number): number =>
+  Math.min(SCALE_MAX, Math.max(SCALE_MIN, Math.sqrt(Math.max(blooms, 1) / FULL_AT)));
+
+/**
+ * Head size in the layout's own units. Up to full size the whole bouquet is drawn smaller
+ * instead, so a head looks the same on screen; past it, heads shrink so 100 roses still read
+ * as roses, not a blur.
+ */
+const density = (blooms: number, scale: number) => Math.max(0.5, Math.min(1 / scale, Math.sqrt(FULL_AT / Math.max(blooms, 1))));
 
 /**
  * The drawing's plan. Flowers moved by hand stay where they were put; the others are spread
- * around them. The seed leaves out wrap, ribbon and moved flowers, so changing those never
- * reshuffles the rest.
+ * around them. The seed is the shape and flowers only, so fillers, wrap, ribbon,
+ * extras and moved flowers never reshuffle the rest.
  */
 export function layoutDesign(catalog: BuilderCatalog, d: Design): BouquetLayout {
-  const seed = hashText(new URLSearchParams(designToParams({ ...d, wrap: "", ribbon: "", pins: {} })).toString());
+  // Only the shape and the flowers decide where flowers go: choosing baby's breath, leaves,
+  // a wrap, a ribbon or an extra never moves a flower.
+  const seed = hashText(new URLSearchParams(designToParams({ ...d, fillers: {}, extras: {}, wrap: "", ribbon: "", pins: {} })).toString());
   const r = rng(seed ^ 0x9e3779b9);
   const sizeOf = new Map(catalog.kinds.map((k) => [k.id, k.size] as const));
   const bloomsOf = new Map(catalog.kinds.map((k) => [k.id, k.blooms ?? 1] as const));
@@ -137,7 +179,9 @@ export function layoutDesign(catalog: BuilderCatalog, d: Design): BouquetLayout 
   let nextFree = 0;
   const pts = stems.map((s) => pins[s.key] ?? free[nextFree++]);
   const zOf = (key: string) => pins[key]?.[2] ?? 0;
-  const k = density(stems.length);
+  const blooms = stems.reduce((n, s) => n + s.blooms, 0);
+  const scale = bouquetScale(blooms);
+  const k = density(blooms, scale);
   const heads: PlacedHead[] = stems.map(({ c, key, size, blooms }, i) => ({
     key,
     colourId: c.id,
@@ -155,11 +199,7 @@ export function layoutDesign(catalog: BuilderCatalog, d: Design): BouquetLayout 
   heads.sort((a, b) => a.z - b.z || a.y - b.y);
 
   const level = d.fillers["babys-breath"];
-  const babysBreath: FillerSprig[] = level
-    ? Array.from({ length: SPRIGS[level] }, (_, i) => ({
-        x: Math.round((r() - 0.5) * 300), y: Math.round((r() - 0.5) * 260 - 20), scale: 0.8 + r() * 0.3, seed: seed + i,
-      }))
-    : [];
+  const babysBreath: FillerSprig[] = level ? sprigsAround(d.shape, SPRIGS[level], seed) : [];
 
-  return { shape: d.shape, heads, pinned: pinnedPts.length > 0, babysBreath, leaves: d.fillers.leaves ?? null, seed };
+  return { shape: d.shape, heads, pinned: pinnedPts.length > 0, scale, babysBreath, leaves: d.fillers.leaves ?? null, seed };
 }

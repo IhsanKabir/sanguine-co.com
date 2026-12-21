@@ -29,6 +29,11 @@ export interface DragProps {
 /** The drawing's flowers sit 40 units above the box's centre (the wrap's cone is below). */
 export const HEADS_OFFSET_Y = -40;
 
+/** Where the flowers' centre sits for a bouquet drawn at this size: big ones rise a little so the bow stays in the picture. */
+export function headsCentreY(scale: number): number {
+  return HEADS_OFFSET_Y - Math.max(0, scale - 1) * 160;
+}
+
 /** Lighter (k > 0) or darker (k < 0) version of a #rrggbb colour. */
 export function shade(hex: string, k: number): string {
   const n = parseInt(hex.slice(1), 16);
@@ -126,6 +131,73 @@ function Head({ h, lifted, leaving, onPointerDown }: { h: PlacedHead; lifted?: b
   );
 }
 
+/** Each extra in the design, once per piece, in the order of the catalogue. */
+function piecesOf(catalog: BuilderCatalog, design: Design, group: string) {
+  return catalog.extras.filter((e) => e.group === group && e.available)
+    .flatMap((e) => Array.from({ length: Math.min(3, design.extras[e.id] ?? 0) }, () => e)).slice(0, 3);
+}
+
+/** A crochet rose drawn by hand (no photo of the owner's yet): rings of rounded petals in red yarn. */
+function DrawnCrochetRose({ w }: { w: number }) {
+  const r = w / 2;
+  const ring = (n: number, dist: number, size: number, turn: number, fill: string) =>
+    Array.from({ length: n }, (_, i) => {
+      const a = (360 / n) * i + turn;
+      return <ellipse key={`${dist}-${i}`} cx={0} cy={-dist} rx={size * 0.62} ry={size * 0.5} transform={`rotate(${a})`} fill={fill} stroke="#7d0c20" strokeWidth={1.6} />;
+    });
+  return (
+    <g>
+      <path d={`M ${-r * 0.7} ${r * 0.55} q ${-r * 0.55} ${r * 0.3} ${-r * 0.35} ${r * 0.85} q ${r * 0.45} ${-r * 0.1} ${r * 0.65} ${-r * 0.6} z`} fill="#7fa257" stroke="#5f8a3a" />
+      {ring(7, r * 0.55, r * 0.75, 0, "#c0182f")}
+      {ring(5, r * 0.3, r * 0.6, 30, "#a8142b")}
+      <circle r={r * 0.28} fill="#8e1024" stroke="#6a0b1a" strokeWidth={1.6} />
+      <path d={`M ${-r * 0.14} 0 a ${r * 0.14} ${r * 0.14} 0 1 1 ${r * 0.1} ${r * 0.1}`} fill="none" stroke="#5a0816" strokeWidth={1.8} />
+    </g>
+  );
+}
+
+/** Crochet flowers tucked in at the front of the bouquet, standing above the wrap's edge. */
+const CROCHET_SPOTS = [{ x: 92, y: 46, rot: 14 }, { x: -92, y: 46, rot: -14 }, { x: 0, y: 66, rot: 0 }];
+function CrochetFlowers({ catalog, design }: { catalog: BuilderCatalog; design: Design }) {
+  const w = 124;
+  return (
+    <g>
+      {piecesOf(catalog, design, "crochet-flower").map((e, i) => {
+        const at = CROCHET_SPOTS[i];
+        return (
+          <g key={`${e.id}-${i}`} transform={`translate(${at.x},${at.y}) rotate(${at.rot})`}>
+            <path d={`M0 ${w * 0.3} L0 ${w * 0.9}`} stroke="#6f9443" strokeWidth={5} />
+            {e.image
+              ? <image href={e.image} x={-w / 2} y={-w / 2} width={w} height={w} preserveAspectRatio="xMidYMid meet" />
+              : <DrawnCrochetRose w={w * 0.8} />}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/** Keychains hung from the bow on a chain, beside the wrap where they show at full size. */
+const KEYCHAIN_SPOTS = [{ x: 122, y: 262, rot: -8 }, { x: -122, y: 262, rot: 8 }, { x: 128, y: 150, rot: -4 }];
+function Keychains({ catalog, design }: { catalog: BuilderCatalog; design: Design }) {
+  const w = 124;
+  return (
+    <g>
+      {piecesOf(catalog, design, "keychain").map((e, i) => {
+        const at = KEYCHAIN_SPOTS[i];
+        const ringY = at.y - w * 0.5;
+        return (
+          <g key={`${e.id}-${i}`}>
+            <path d={`M0 300 Q ${at.x * 0.5} ${ringY + 40} ${at.x} ${ringY}`} fill="none" stroke="#a8a8b0" strokeWidth={2.4} strokeDasharray="4 3" />
+            <circle cx={at.x} cy={ringY} r={8} fill="none" stroke="#bdbdc6" strokeWidth={3} />
+            {e.image && <image href={e.image} x={at.x - w / 2} y={ringY + 4} width={w} height={w} preserveAspectRatio="xMidYMin meet" transform={`rotate(${at.rot} ${at.x} ${ringY})`} />}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 /** The green bed shrinks for a small bouquet, so one lily stem is not set on a big empty patch. */
 const BED_CENTRE_Y = -30;
 const BED_FULL_AT = 14;
@@ -177,7 +249,7 @@ export function BouquetSketchFromLayout({ layout, catalog, design, idPrefix, cla
           <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#2a1020" floodOpacity=".35" />
         </filter>
       </defs>
-      <g transform={`translate(0,${HEADS_OFFSET_Y})`}>
+      <g transform={`translate(0,${headsCentreY(layout.scale)}) scale(${layout.scale.toFixed(3)})`}>
         <Backing shape={layout.shape} paper={paper} edge={edge} opacity={opacity} />
         {backLeaves.map((a, i) => <g key={`bl${i}`} transform={`rotate(${a.toFixed(1)}) translate(0,-120)`}><Leaf len={80} gradient={id("leaf")} /></g>)}
         {ringLeaves.map((a, i) => <g key={`rl${i}`} transform={`rotate(${a.toFixed(1)}) translate(0,-140)`}><Leaf len={70} gradient={id("leaf")} /></g>)}
@@ -187,8 +259,9 @@ export function BouquetSketchFromLayout({ layout, catalog, design, idPrefix, cla
           {bedLeaves.map((l, i) => <g key={`bd${i}`} transform={`translate(${l.x.toFixed(0)},${l.y.toFixed(0)}) rotate(${l.rot.toFixed(0)})`}><Leaf len={46} gradient={id("leaf")} /></g>)}
         </g>
         </g>
-        {layout.babysBreath.map((s, i) => <g key={`bb${i}`} transform={`translate(${s.x},${s.y})`}><BabysBreath seed={s.seed} scale={s.scale} /></g>)}
         <g filter={`url(#${id("shadow")})`}>{headsToDraw(layout.heads, dragging).map((h) => <Head key={h.key} h={h} lifted={dragging?.key === h.key} leaving={dragging?.key === h.key && !!dragging.out} onPointerDown={onHeadPointerDown} />)}</g>
+        {layout.babysBreath.map((sp, i) => <g key={`bb${i}`} transform={`translate(${sp.x},${sp.y})`} pointerEvents="none"><BabysBreath seed={sp.seed} scale={sp.scale} /></g>)}
+        <CrochetFlowers catalog={catalog} design={design} />
         <path d={FRONT} fill={`url(#${id("front")})`} fillOpacity={clear ? 0.6 : opacity} stroke={edge} strokeWidth={wrap.accent ? 3 : 2} />
         <g clipPath={`url(#${id("frontclip")})`}>{dots.map((p, i) => <circle key={`dt${i}`} cx={p.x.toFixed(0)} cy={p.y.toFixed(0)} r={3} fill={wrap.accent} fillOpacity={0.7} />)}</g>
         <path d="M150 70 Q 60 150 -10 360" fill="none" stroke={shade(paper, 0.25)} strokeWidth={3} strokeOpacity={0.5} />
@@ -198,6 +271,7 @@ export function BouquetSketchFromLayout({ layout, catalog, design, idPrefix, cla
           <path d="M-6 4 L -40 90 L -22 84 L -12 96 Z M6 4 L 40 90 L 22 84 L 12 96 Z" fill={shade(ribbon, -0.15)} />
           <circle r={10} fill={shade(ribbon, -0.2)} />
         </g>
+        <Keychains catalog={catalog} design={design} />
       </g>
     </svg>
   );
