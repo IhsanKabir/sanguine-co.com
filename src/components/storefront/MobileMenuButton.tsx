@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Fragment, useState, useEffect } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { usePathname } from "next/navigation";
 import Icon from "./Icon";
 import LocaleSwitcher from "./LocaleSwitcher";
 import { brandHalf } from "./BrandMark";
+import { BUILDER_SEGMENT_ID } from "@/lib/builder/entry";
 
 type Segment = { id: string; name: string };
 
@@ -66,11 +67,15 @@ export default function MobileMenuButton({ segments }: { segments: Segment[] }) 
 
         <nav className="mobile-drawer-nav" aria-label={t("nav.categories")}>
           {segments.map((s) => (
-            <Link key={s.id} href={`/shop/${s.id}`} className="mobile-nav-link">
-              {s.name}
-            </Link>
+            <Fragment key={s.id}>
+              <Link href={`/shop/${s.id}`} className="mobile-nav-link">
+                {s.name}
+              </Link>
+              {s.id === BUILDER_SEGMENT_ID && (
+                <Link href="/build" className="mobile-nav-link mobile-nav-sublink">{t("nav.buildBouquet")}</Link>
+              )}
+            </Fragment>
           ))}
-          <Link href="/build" className="mobile-nav-link">{t("nav.buildBouquet")}</Link>
           {segments.length === 0 && (
             <span className="mobile-nav-link" style={{ color: "var(--ink-soft)", pointerEvents: "none" }}>
               {t("nav.noCategories")}

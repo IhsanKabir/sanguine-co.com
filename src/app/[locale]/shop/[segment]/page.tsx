@@ -10,6 +10,7 @@ import { Link } from "@/i18n/routing";
 import JsonLd from "@/components/seo/JsonLd";
 import OccasionChips from "@/components/storefront/OccasionChips";
 import { occasionsInUse } from "@/lib/occasions";
+import { BUILDER_SEGMENT_ID } from "@/lib/builder/entry";
 import { isDhakaOnlySegment } from "@/lib/delivery-scope";
 import { expressCutoffLabel } from "@/lib/delivery";
 import { fitDescription, lowestPrice } from "@/lib/seo-text";
@@ -159,7 +160,10 @@ export default async function SegmentPage({ params }: Props) {
           countLabel={t("stage.count", { count: stageItems.length })}
           segmentLabel={name}
           expressCutoffMin={commerce.expressCutoffMin}
-          nav={<OccasionChips ids={occasionsInUse(allItems)} locale={locale} variant="line" allHref={`/shop/${segment}`} />}
+          nav={<>
+            {segment === BUILDER_SEGMENT_ID && <Link href="/build" className="stage-build-btn">{t("shop.buildOwn")}</Link>}
+            <OccasionChips ids={occasionsInUse(allItems)} locale={locale} variant="line" allHref={`/shop/${segment}`} />
+          </>}
         />
       )}
       <section className="section" style={{ paddingTop: showStock ? 48 : 28 }} data-cursor={cursor}>
