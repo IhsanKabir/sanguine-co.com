@@ -175,7 +175,7 @@ export default function BuilderClient({ catalog, advancePct, laterAdvancePct, wh
       </div>
 
       {palette.ghost && (
-        <div className={"bld-ghost" + (palette.ghost.over ? " is-over" : "")} aria-hidden="true"
+        <div className={"bld-drag-picture" + (palette.ghost.over ? " is-over" : "")} aria-hidden="true"
           style={{ left: palette.ghost.x, top: palette.ghost.y, backgroundImage: `url(${palette.ghost.image})` }} />
       )}
 
