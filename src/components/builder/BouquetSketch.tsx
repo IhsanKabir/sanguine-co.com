@@ -1,3 +1,4 @@
+import type { PointerEvent as ReactPointerEvent, Ref } from "react";
 import type { BuilderCatalog, Shape } from "@/lib/builder/catalog";
 import type { Design } from "@/lib/builder/design";
 import { layoutDesign, rng, type BouquetLayout, type PlacedHead } from "@/lib/builder/layout";
@@ -16,6 +17,17 @@ interface Props {
   className?: string;
   title?: string;
 }
+
+/** Only for the builder page, where flowers can be dragged (see MovableSketch). */
+export interface DragProps {
+  svgRef?: Ref<SVGSVGElement>;
+  /** The flower being dragged and where it is now; drawn there, in front of the others. */
+  dragging?: { key: string; x: number; y: number } | null;
+  onHeadPointerDown?: (key: string, e: ReactPointerEvent<SVGGElement>) => void;
+}
+
+/** The drawing's flowers sit 40 units above the box's centre (the wrap's cone is below). */
+export const HEADS_OFFSET_Y = -40;
 
 /** Lighter (k > 0) or darker (k < 0) version of a #rrggbb colour. */
 export function shade(hex: string, k: number): string {
@@ -70,17 +82,26 @@ function Backing({ shape, paper, edge, opacity }: { shape: Shape; paper: string;
   return <>{angles.map((a) => <path key={a} d={point} transform={`rotate(${a})`} fill={paper} fillOpacity={opacity} stroke={edge} strokeWidth={2} />)}</>;
 }
 
-function Head({ h }: { h: PlacedHead }) {
+function Head({ h, onPointerDown }: { h: PlacedHead; onPointerDown?: DragProps["onHeadPointerDown"] }) {
   const tall = h.size === "spike";
   const w = h.w, ht = tall ? w * 2.2 : w;
   return (
-    <g transform={`translate(${h.x},${h.y}) rotate(${h.rotate})`}>
+    <g transform={`translate(${h.x},${h.y}) rotate(${h.rotate})`} data-key={h.key}
+      onPointerDown={onPointerDown ? (e) => onPointerDown(h.key, e) : undefined}>
       <image href={h.image} x={-w / 2} y={tall ? -ht * 0.8 : -ht / 2} width={w} height={ht} preserveAspectRatio="xMidYMid meet" />
     </g>
   );
 }
 
-export function BouquetSketchFromLayout({ layout, catalog, design, idPrefix, className, title }: Props & { layout: BouquetLayout }) {
+/** The flowers in drawing order, with the one being dragged moved to its pointer and to the front. */
+function headsToDraw(heads: PlacedHead[], dragging: DragProps["dragging"]): PlacedHead[] {
+  if (!dragging) return heads;
+  const moved = heads.find((h) => h.key === dragging.key);
+  if (!moved) return heads;
+  return [...heads.filter((h) => h !== moved), { ...moved, x: dragging.x, y: dragging.y }];
+}
+
+export function BouquetSketchFromLayout({ layout, catalog, design, idPrefix, className, title, svgRef, dragging, onHeadPointerDown }: Props & DragProps & { layout: BouquetLayout }) {
   const wrap = catalog.wraps.find((w) => w.id === design.wrap) ?? catalog.wraps[0];
   const ribbon = (catalog.ribbons.find((r) => r.id === design.ribbon) ?? catalog.ribbons[0]).colour;
   const paper = wrap.colour;
@@ -100,7 +121,7 @@ export function BouquetSketchFromLayout({ layout, catalog, design, idPrefix, cla
   const dots = clear ? Array.from({ length: 26 }, () => ({ x: (r() - 0.5) * 260, y: 90 + r() * 250 })) : [];
 
   return (
-    <svg viewBox="-260 -440 520 820" className={className} role="img" aria-label={title ?? "Your bouquet design sketch"} xmlns="http://www.w3.org/2000/svg">
+    <svg ref={svgRef} viewBox="-260 -440 520 820" className={className} role="img" aria-label={title ?? "Your bouquet design sketch"} xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id={id("leaf")} x1="0" y1="0" x2="0" y2="-80" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#2f5a2a" /><stop offset="1" stopColor="#6e9a4a" />
@@ -115,7 +136,7 @@ export function BouquetSketchFromLayout({ layout, catalog, design, idPrefix, cla
           <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#2a1020" floodOpacity=".35" />
         </filter>
       </defs>
-      <g transform="translate(0,-40)">
+      <g transform={`translate(0,${HEADS_OFFSET_Y})`}>
         <Backing shape={layout.shape} paper={paper} edge={edge} opacity={opacity} />
         {backLeaves.map((a, i) => <g key={`bl${i}`} transform={`rotate(${a.toFixed(1)}) translate(0,-120)`}><Leaf len={80} gradient={id("leaf")} /></g>)}
         {ringLeaves.map((a, i) => <g key={`rl${i}`} transform={`rotate(${a.toFixed(1)}) translate(0,-140)`}><Leaf len={70} gradient={id("leaf")} /></g>)}
@@ -124,7 +145,7 @@ export function BouquetSketchFromLayout({ layout, catalog, design, idPrefix, cla
           {bedLeaves.map((l, i) => <g key={`bd${i}`} transform={`translate(${l.x.toFixed(0)},${l.y.toFixed(0)}) rotate(${l.rot.toFixed(0)})`}><Leaf len={46} gradient={id("leaf")} /></g>)}
         </g>
         {layout.babysBreath.map((s, i) => <g key={`bb${i}`} transform={`translate(${s.x},${s.y})`}><BabysBreath seed={s.seed} scale={s.scale} /></g>)}
-        <g filter={`url(#${id("shadow")})`}>{layout.heads.map((h, i) => <Head key={`${h.colourId}-${i}`} h={h} />)}</g>
+        <g filter={`url(#${id("shadow")})`}>{headsToDraw(layout.heads, dragging).map((h) => <Head key={h.key} h={h} onPointerDown={onHeadPointerDown} />)}</g>
         <path d={FRONT} fill={`url(#${id("front")})`} fillOpacity={clear ? 0.6 : opacity} stroke={edge} strokeWidth={wrap.accent ? 3 : 2} />
         <g clipPath={`url(#${id("frontclip")})`}>{dots.map((p, i) => <circle key={`dt${i}`} cx={p.x.toFixed(0)} cy={p.y.toFixed(0)} r={3} fill={wrap.accent} fillOpacity={0.7} />)}</g>
         <path d="M150 70 Q 60 150 -10 360" fill="none" stroke={shade(paper, 0.25)} strokeWidth={3} strokeOpacity={0.5} />

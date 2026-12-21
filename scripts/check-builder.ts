@@ -10,7 +10,7 @@ import {
 import { designFromParams, designToParams, emptyDesign, MAX_STEMS_PER_COLOUR, type Design } from "../src/lib/builder/design";
 import { extraGroupTotal, priceDesign } from "../src/lib/builder/price";
 import { MAX_DRAWN_HEADS, insideShape, layoutDesign } from "../src/lib/builder/layout";
-import { designSummary, groupCount, setFiller, stepExtra, stepStems } from "../src/lib/builder/edit";
+import { arrangeForMe, designSummary, groupCount, moveFlower, setFiller, setShape, stepExtra, stepStems } from "../src/lib/builder/edit";
 
 const design = (patch: Partial<Design>): Design => ({ ...emptyDesign(catalog), ...patch });
 const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" ");
@@ -164,6 +164,44 @@ const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" "
     assert.ok(text.includes(part), `summary is missing "${part}"`);
   }
   assert.ok(!text.includes("\u2014"), "no em dashes in the summary");
+}
+
+// Moving flowers by hand: both ways of placing work, and a moved bouquet travels in its link.
+{
+  const base = design({ stems: { "rose-red": 12, "lily-white": 2 } });
+  const before = layoutDesign(catalog, base);
+  assert.equal(before.pinned, false, "a new design is placed automatically");
+  const target = before.heads.find((h) => h.key === "lily-white.0")!;
+  const moved = moveFlower(base, before.heads, "lily-white.0", 10, 40);
+  const after = layoutDesign(catalog, moved);
+  assert.equal(after.pinned, true);
+  const lily = after.heads.find((h) => h.key === "lily-white.0")!;
+  assert.deepEqual([lily.x, lily.y], [10, 40], "the dragged flower is where it was dropped");
+  assert.notDeepEqual([target.x, target.y], [10, 40]);
+  for (const h of before.heads.filter((x) => x.key !== "lily-white.0")) {
+    const now = after.heads.find((x) => x.key === h.key)!;
+    assert.ok(Math.abs(now.x - h.x) <= 0.5 && Math.abs(now.y - h.y) <= 0.5, `${h.key} did not jump when another flower moved`);
+  }
+
+  const far = moveFlower(base, before.heads, "rose-red.0", 400, -400);
+  const [fx, fy] = far.pins["rose-red.0"];
+  assert.ok(insideShape(base.shape, fx, fy), "a flower dropped outside the bouquet stops at its edge");
+
+  const link = new URLSearchParams(designToParams(moved));
+  const reopened = designFromParams(new URLSearchParams(link.toString()), catalog);
+  assert.deepEqual(layoutDesign(catalog, reopened).heads, after.heads, "the link reopens the same arrangement");
+
+  const more = stepStems(catalog, moved, "rose-pink", 1);
+  const grown = layoutDesign(catalog, more);
+  assert.deepEqual(grown.heads.find((h) => h.key === "lily-white.0")!.x, 10, "adding flowers keeps the moved ones in place");
+  assert.equal(grown.heads.length, 15, "the new flower is drawn too");
+
+  const fewer = stepStems(catalog, moved, "lily-white", -1);
+  assert.ok(!designToParams(fewer).p?.includes("lily-white.1_"), "a removed stem's place is dropped from the link");
+  assert.deepEqual(arrangeForMe(moved).pins, {}, "Arrange for me goes back to automatic");
+  assert.deepEqual(setShape(moved, "heart").pins, {}, "a new shape is arranged afresh");
+  assert.deepEqual(designFromParams(new URLSearchParams("f=rose-red.10&p=rose-red.9_1_2,rose-red.10_3_4,bad,rose-red.1_999_0"), catalog).pins,
+    { "rose-red.9": [1, 2] }, "pins for missing stems, bad text or far outside are ignored");
 }
 
 console.log("builder: all checks passed");

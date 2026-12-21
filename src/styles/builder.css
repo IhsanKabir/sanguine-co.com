@@ -17,7 +17,9 @@
 .bld-tools button, .bld-ghost { background: transparent; border: 1px solid var(--line); border-radius: 999px;
   padding: 6px 14px; font: 500 13px/1 var(--sans); color: var(--ink); cursor: pointer; }
 .bld-tools button:disabled { opacity: .4; cursor: default; }
-.bld-tools button:not(:disabled):hover, .bld-ghost:hover { border-color: var(--purple-700); color: var(--purple-800); }
+@media (hover: hover) {
+  .bld-tools button:not(:disabled):hover, .bld-ghost:hover { border-color: var(--purple-700); color: var(--purple-800); }
+}
 
 .bld-empty { position: absolute; inset: 22% 8% auto; display: grid; gap: 10px; justify-items: center; text-align: center;
   background: rgb(255 255 255 / .9); border: 1px solid var(--line); border-radius: 18px; padding: 16px; box-shadow: var(--shadow-md); }
@@ -65,7 +67,7 @@
 .bld-stepper { display: flex; align-items: center; gap: 2px; }
 .bld-stepper button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--cream);
   font: 400 22px/1 var(--sans); color: var(--purple-900); cursor: pointer; display: grid; place-items: center; }
-.bld-stepper button:not(:disabled):hover { border-color: var(--purple-700); background: var(--purple-100); }
+@media (hover: hover) { .bld-stepper button:not(:disabled):hover { border-color: var(--purple-700); background: var(--purple-100); } }
 .bld-stepper button:disabled { opacity: .35; cursor: default; }
 .bld-stepper output { min-width: 32px; text-align: center; font: 600 16px/1 var(--sans); font-variant-numeric: tabular-nums; }
 
@@ -129,4 +131,16 @@ body:has(.bld-bar) .floating-chat { bottom: 96px; }
   .bld-note { display: none; }
   .bld-tools { position: absolute; left: 0; right: 0; bottom: 8px; justify-content: space-between; margin: 0; pointer-events: none; }
   .bld-tools button { pointer-events: auto; background: var(--cream); padding: 7px 12px; font-size: 12px; }
+}
+
+/* Move mode: flowers can be dragged. The page must not scroll under a finger on the drawing,
+   the flowers show a grab hand, and on phones the drawing grows so they are easier to hold. */
+.bld-picture.is-moving .bld-sketch { touch-action: none; }
+.bld-picture.is-moving .bld-sketch [data-key] { cursor: grab; }
+.bld-picture.is-moving .bld-sketch [data-key]:active { cursor: grabbing; }
+.bld-tools button.bld-move[aria-pressed="true"] { background: var(--purple-900); border-color: var(--purple-900); color: var(--cream); }
+.bld-move-hint { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); margin: 0; white-space: nowrap;
+  background: var(--purple-900); color: var(--cream); border-radius: 999px; padding: 6px 14px; font-size: 12px; z-index: 2; pointer-events: none; }
+@media (max-width: 899px) {
+  .bld-picture.is-moving .bld-sketch { height: 52vh; max-height: 460px; width: 100%; }
 }

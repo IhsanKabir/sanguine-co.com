@@ -878,6 +878,10 @@
     "advanceRule": "To confirm, pay an advance of {soon} for today or tomorrow, or {later} for any later date. The rest is paid on delivery.",
     "madeFresh": "Made fresh to order in Dhaka. We confirm the date and delivery fee on WhatsApp.",
     "sendWhatsapp": "Send on WhatsApp",
-    "keepEditing": "Keep editing"
+    "keepEditing": "Keep editing",
+    "move": "Move flowers",
+    "moveDone": "Done",
+    "moveHint": "Drag any flower to where you want it.",
+    "arrange": "Arrange for me"
   }
 }

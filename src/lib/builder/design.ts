@@ -8,16 +8,39 @@ export interface Design {
   wrap: string;
   ribbon: string;
   extras: Record<string, number>;
+  /**
+   * Flowers the customer moved by hand: "rose-red.3" (the 4th red rose) at [x, y] in the
+   * drawing's box. Empty means the drawing places every flower itself.
+   */
+  pins: Record<string, Pin>;
 }
 
+export type Pin = readonly [number, number];
+
 export const MAX_STEMS_PER_COLOUR = 200;
+/** How far from the centre a moved flower may be saved (the drawing box is 520 wide). */
+export const PIN_LIMIT = 220;
+
+/** The colour and stem number in a pin key ("rose-red.3"), or null if it is not one. */
+export function readPinKey(key: string): { colourId: string; n: number } | null {
+  const m = /^([a-z0-9-]{1,60})\.(\d{1,3})$/.exec(key);
+  return m ? { colourId: m[1], n: Number(m[2]) } : null;
+}
+
+/** Pins whose flower is still in the design (a stem taken away takes its pin with it). */
+export function livePins(d: Pick<Design, "stems" | "pins">): Record<string, Pin> {
+  return Object.fromEntries(Object.entries(d.pins).filter(([key]) => {
+    const k = readPinKey(key);
+    return k !== null && k.n < (d.stems[k.colourId] ?? 0);
+  }));
+}
 
 const firstOn = <T extends { id: string; available: boolean }>(items: T[]): string =>
   items.find((i) => i.available)?.id ?? items[0]?.id ?? "";
 
 /** The starting point: classic shape, no flowers, the first wrap and ribbon that are on. */
 export function emptyDesign(catalog: BuilderCatalog): Design {
-  return { shape: "classic", stems: {}, fillers: {}, wrap: firstOn(catalog.wraps), ribbon: firstOn(catalog.ribbons), extras: {} };
+  return { shape: "classic", stems: {}, fillers: {}, wrap: firstOn(catalog.wraps), ribbon: firstOn(catalog.ribbons), extras: {}, pins: {} };
 }
 
 const pairs = (m: Record<string, string | number>) =>
@@ -26,6 +49,7 @@ const pairs = (m: Record<string, string | number>) =>
 /**
  * The design as short address parameters, so any bouquet can be shared or reopened:
  * ?s=dome&f=rose-red.17,lily-white.2&b=babys-breath.light&w=black-gold&r=gold&x=keychain.1
+ * and, once flowers are moved by hand, &p=rose-red.0_12_-140,...
  */
 export function designToParams(d: Design): Record<string, string> {
   const out: Record<string, string> = { s: d.shape };
@@ -34,7 +58,23 @@ export function designToParams(d: Design): Record<string, string> {
   out.w = d.wrap;
   out.r = d.ribbon;
   const x = pairs(d.extras); if (x) out.x = x;
+  const p = Object.entries(livePins(d)).map(([k, [px, py]]) => `${k}_${Math.round(px)}_${Math.round(py)}`).join(",");
+  if (p) out.p = p;
   return out;
+}
+
+/** Reads "rose-red.3_12_-140,..." into pins, keeping only flowers that are in the design. */
+function readPins(raw: string | null, stems: Record<string, number>): Record<string, Pin> {
+  if (!raw) return {};
+  const pins: Record<string, Pin> = {};
+  for (const part of raw.split(",").slice(0, 200)) {
+    const m = /^([a-z0-9-]{1,60}\.\d{1,3})_(-?\d{1,3})_(-?\d{1,3})$/.exec(part);
+    if (!m) continue;
+    const [x, y] = [Number(m[2]), Number(m[3])];
+    if (Math.abs(x) > PIN_LIMIT || Math.abs(y) > PIN_LIMIT) continue;
+    pins[m[1]] = [x, y];
+  }
+  return livePins({ stems, pins });
 }
 
 /** Splits "a.1,b.2" into [id, value] pairs, skipping anything malformed. */
@@ -88,5 +128,6 @@ export function designFromParams(params: URLSearchParams, catalog: BuilderCatalo
     wrap: pick(params.get("w"), catalog.wraps, start.wrap),
     ribbon: pick(params.get("r"), catalog.ribbons, start.ribbon),
     extras,
+    pins: readPins(params.get("p"), stems),
   };
 }

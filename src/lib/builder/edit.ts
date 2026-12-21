@@ -1,6 +1,7 @@
 import type { BuilderCatalog, FillerLevel, Shape } from "./catalog";
 import { MAX_STEMS_PER_COLOUR, type Design } from "./design";
 import type { PricedDesign } from "./price";
+import { nearestInside, type PlacedHead } from "./layout";
 
 /**
  * Small, pure changes to a design, one per button on the builder page. Each returns a new
@@ -32,8 +33,25 @@ export function stepStems(catalog: BuilderCatalog, d: Design, colourId: string, 
   return { ...d, stems: next === 0 ? without(d.stems, colourId) : { ...d.stems, [colourId]: next } };
 }
 
+/** A new shape starts its placement afresh: flowers moved inside a dome may not fit a heart. */
 export function setShape(d: Design, shape: Shape): Design {
-  return d.shape === shape ? d : { ...d, shape };
+  return d.shape === shape ? d : { ...d, shape, pins: {} };
+}
+
+/**
+ * The customer dragged one flower. Every flower now drawn is held where it is, so nothing
+ * else jumps, and the dragged one goes where it was dropped (kept inside the bouquet).
+ */
+export function moveFlower(d: Design, heads: readonly PlacedHead[], key: string, x: number, y: number): Design {
+  if (!heads.some((h) => h.key === key)) return d;
+  const [px, py] = nearestInside(d.shape, x, y);
+  const pins = Object.fromEntries(heads.map((h) => [h.key, [Math.round(h.x), Math.round(h.y)] as const]));
+  return { ...d, pins: { ...pins, [key]: [Math.round(px), Math.round(py)] as const } };
+}
+
+/** Back to the drawing placing every flower itself. */
+export function arrangeForMe(d: Design): Design {
+  return Object.keys(d.pins).length === 0 ? d : { ...d, pins: {} };
 }
 
 export function setWrap(d: Design, wrap: string): Design {
