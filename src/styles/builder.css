@@ -1,0 +1,132 @@
+/* The bouquet builder (sanguine-co.com/build, components/builder). Phone first: the drawing
+   stays at the top while the choices scroll under it, and the price bar is fixed at the bottom.
+   On wide screens the drawing stands on the left and the choices sit on the right. */
+
+.bld-page { background: var(--purple-50); padding-bottom: 120px; }
+.bld-page .page-stage { padding-bottom: 12px; }
+
+.bld { --bld-gap: clamp(16px, 3vw, 40px); max-width: 1180px; margin: 0 auto; padding: 0 clamp(12px, 3vw, 40px);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--bld-gap); }
+
+/* The drawing. */
+.bld-picture { position: sticky; top: var(--bld-top, 69px); z-index: 3; background: var(--purple-50);
+  display: grid; justify-items: center; padding: 8px 0 6px; border-bottom: 1px solid var(--line); }
+.bld-sketch { width: min(100%, 300px); height: 30vh; min-height: 200px; max-height: 300px; display: block; }
+.bld-note { margin: 4px 0 0; font-size: 12px; color: var(--ink-soft); text-align: center; max-width: 40ch; }
+.bld-tools { display: flex; gap: 8px; margin-top: 6px; }
+.bld-tools button, .bld-ghost { background: transparent; border: 1px solid var(--line); border-radius: 999px;
+  padding: 6px 14px; font: 500 13px/1 var(--sans); color: var(--ink); cursor: pointer; }
+.bld-tools button:disabled { opacity: .4; cursor: default; }
+.bld-tools button:not(:disabled):hover, .bld-ghost:hover { border-color: var(--purple-700); color: var(--purple-800); }
+
+.bld-empty { position: absolute; inset: 22% 8% auto; display: grid; gap: 10px; justify-items: center; text-align: center;
+  background: rgb(255 255 255 / .9); border: 1px solid var(--line); border-radius: 18px; padding: 16px; box-shadow: var(--shadow-md); }
+.bld-empty p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+.bld-ideas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.bld-ideas button { border: 0; border-radius: 999px; padding: 9px 14px; background: var(--purple-900); color: var(--cream);
+  font: 500 13px/1 var(--sans); cursor: pointer; }
+.bld-ideas button:hover { background: var(--purple-950); }
+
+/* Shape and tabs. */
+.bld-controls { min-width: 0; }
+.bld fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.bld legend { font: 600 11px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--purple-800);
+  margin-bottom: 10px; display: flex; gap: 10px; align-items: baseline; }
+.bld legend small { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-soft); font-size: 12px; }
+.bld-shapes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 18px; }
+.bld-shapes legend { width: 100%; }
+.bld [aria-pressed] { cursor: pointer; }
+.bld-shapes button, .bld-levels button { border: 1px solid var(--line); background: var(--cream); border-radius: 999px;
+  padding: 9px 16px; font: 500 14px/1 var(--sans); color: var(--ink); }
+.bld-shapes button[aria-pressed="true"], .bld-levels button[aria-pressed="true"] {
+  background: var(--purple-900); border-color: var(--purple-900); color: var(--cream); }
+
+.bld-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+.bld-tabs button { flex: 1; border: 0; background: transparent; padding: 12px 8px; font: 500 15px/1 var(--sans);
+  color: var(--ink-soft); border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
+.bld-tabs button[aria-selected="true"] { color: var(--purple-900); border-bottom-color: var(--purple-900); }
+.bld-tabs button:focus-visible, .bld button:focus-visible, .bld-send:focus-visible { outline: 2px solid var(--purple-700); outline-offset: 2px; }
+
+/* Flowers. */
+.bld-kinds { display: grid; gap: 14px; }
+.bld-kind { background: var(--cream); border: 1px solid var(--line); border-radius: 18px; padding: 14px 14px 6px; }
+.bld-kind.is-on { border-color: var(--purple-400); box-shadow: 0 10px 30px rgb(60 30 90 / .07); }
+.bld-kind header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 6px; }
+.bld-kind h3 { margin: 0; font: 400 24px/1.1 var(--serif); color: var(--ink); }
+.bld-each { font-size: 13px; color: var(--purple-800); font-weight: 500; }
+.bld-kind header p { width: 100%; margin: 0; font-size: 12px; color: var(--ink-soft); }
+.bld-kind ul, .bld-extras { list-style: none; margin: 0; padding: 0; }
+.bld-kind li, .bld-extras li { display: flex; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
+.bld-kind li:first-child, .bld-extras li:first-child { border-top: 0; }
+.bld-kind li img { width: 52px; height: 52px; object-fit: contain; flex: none; }
+.bld-name { flex: 1; font-size: 15px; }
+.bld-kind li.is-on .bld-name { font-weight: 600; }
+
+.bld-stepper { display: flex; align-items: center; gap: 2px; }
+.bld-stepper button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--cream);
+  font: 400 22px/1 var(--sans); color: var(--purple-900); cursor: pointer; display: grid; place-items: center; }
+.bld-stepper button:not(:disabled):hover { border-color: var(--purple-700); background: var(--purple-100); }
+.bld-stepper button:disabled { opacity: .35; cursor: default; }
+.bld-stepper output { min-width: 32px; text-align: center; font: 600 16px/1 var(--sans); font-variant-numeric: tabular-nums; }
+
+/* Wrap and ribbon. */
+.bld-wraps, .bld-finish { display: grid; gap: 22px; }
+.bld-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.bld-swatches button { display: grid; justify-items: center; gap: 6px; border: 1px solid transparent; background: transparent;
+  border-radius: 14px; padding: 8px 4px; font: 400 12px/1.25 var(--sans); color: var(--ink); text-align: center; }
+.bld-swatches button[aria-pressed="true"] { border-color: var(--purple-900); background: var(--cream); }
+.bld-swatch { width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgb(0 0 0 / .12); box-shadow: inset 0 -6px 12px rgb(0 0 0 / .08); }
+.bld-swatches.is-small .bld-swatch { width: 36px; height: 36px; }
+
+/* Finishing. */
+.bld-levels { display: flex; flex-wrap: wrap; gap: 8px; }
+.bld-levels button { display: inline-flex; gap: 6px; align-items: baseline; }
+.bld-levels small { font-size: 11px; opacity: .75; }
+.bld-finish fieldset { background: var(--cream); border: 1px solid var(--line); border-radius: 18px; padding: 14px; }
+.bld-sub { margin: 6px 0 0; font-size: 13px; color: var(--purple-800); }
+
+/* The price bar. */
+.bld-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--cream); border-top: 1px solid var(--line);
+  box-shadow: 0 -10px 30px rgb(40 20 60 / .08); padding: 10px clamp(12px, 3vw, 40px) calc(10px + env(safe-area-inset-bottom)); }
+.bld-bar-row { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.bld-total { display: grid; gap: 2px; }
+.bld-total strong { font: 400 28px/1 var(--serif); color: var(--ink); font-variant-numeric: tabular-nums; }
+.bld-total span { font-size: 12px; color: var(--ink-soft); }
+.bld-problem { max-width: 1180px; margin: 0 auto 8px; font-size: 13px; color: var(--err); }
+.bld-send { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 999px;
+  padding: 14px 26px; background: var(--purple-900); color: var(--cream); font: 600 15px/1 var(--sans); text-decoration: none; cursor: pointer; }
+.bld-send:hover { background: var(--purple-950); }
+.bld-send:disabled { opacity: .4; cursor: default; }
+body:has(.bld-bar) .floating-chat { bottom: 96px; }
+@media (max-width: 899px) { body:has(.bld-bar) .floating-chat { display: none; } }
+
+/* Review. */
+.bld-review { border: 0; padding: 0; border-radius: 22px; width: min(520px, calc(100% - 24px)); max-height: calc(100dvh - 40px);
+  box-shadow: var(--shadow-lg); background: var(--cream); color: var(--ink); }
+.bld-review::backdrop { background: rgb(20 10 30 / .45); }
+.bld-review-body { padding: 24px clamp(18px, 4vw, 30px); }
+.bld-review h2 { margin: 0 0 14px; font: 400 32px/1.1 var(--serif); }
+.bld-review table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.bld-review th { text-align: left; font-weight: 400; padding: 7px 8px 7px 0; }
+.bld-review td { text-align: right; padding: 7px 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bld-review tbody tr { border-bottom: 1px solid var(--line); }
+.bld-review tfoot th, .bld-review tfoot td { font: 400 24px/1.2 var(--serif); padding-top: 12px; }
+.bld-promises { margin: 16px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; color: var(--ink-soft); }
+.bld-review-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.bld-review-actions .bld-send { flex: 1; }
+
+@media (min-width: 900px) {
+  .bld { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }
+  .bld-picture { top: 97px; border: 1px solid var(--line); border-radius: 24px; background: var(--cream); padding: 20px; }
+  .bld-sketch { width: 100%; height: auto; max-height: 68vh; }
+}
+
+@media (max-width: 899px) {
+  .bld-page .page-stage { padding-top: 24px; }
+  .bld-page .page-stage-lede { display: none; }
+  .bld-page .page-stage-title { font-size: 40px; }
+  /* On a phone the undo buttons sit in the drawing's corners and the sketch note moves to the review. */
+  .bld-note { display: none; }
+  .bld-tools { position: absolute; left: 0; right: 0; bottom: 8px; justify-content: space-between; margin: 0; pointer-events: none; }
+  .bld-tools button { pointer-events: auto; background: var(--cream); padding: 7px 12px; font-size: 12px; }
+}

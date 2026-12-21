@@ -10,6 +10,7 @@ import {
 import { designFromParams, designToParams, emptyDesign, MAX_STEMS_PER_COLOUR, type Design } from "../src/lib/builder/design";
 import { extraGroupTotal, priceDesign } from "../src/lib/builder/price";
 import { MAX_DRAWN_HEADS, insideShape, layoutDesign } from "../src/lib/builder/layout";
+import { designSummary, groupCount, setFiller, stepExtra, stepStems } from "../src/lib/builder/edit";
 
 const design = (patch: Partial<Design>): Design => ({ ...emptyDesign(catalog), ...patch });
 const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" ");
@@ -128,6 +129,41 @@ const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" "
   const round = (n: number) => n > 0 && n % 50 === 0;
   for (const k of catalog.kinds) assert.ok(!round(k.pricePerStem), `${k.name} at ৳${k.pricePerStem} is a flat round price`);
   assert.ok(!round(catalog.baseFee), "the making charge is a flat round price");
+}
+
+// Editing: the buttons on the page.
+{
+  const start = emptyDesign(catalog);
+  const roses = stepStems(catalog, start, "rose-red", 1);
+  assert.equal(roses.stems["rose-red"], 10, "the first plus on roses adds the 10-stem minimum");
+  assert.equal(start.stems["rose-red"], undefined, "editing never changes the old design (Undo keeps it)");
+  assert.equal(stepStems(catalog, roses, "rose-pink", 1).stems["rose-pink"], 1, "once roses are in, another colour adds one");
+  assert.equal(stepStems(catalog, start, "lily-white", 1).stems["lily-white"], 1, "a flower without a minimum adds one");
+  const back = stepStems(catalog, stepStems(catalog, start, "lily-white", 1), "lily-white", -1);
+  assert.ok(!("lily-white" in back.stems), "minus to zero removes the flower from the design");
+  assert.equal(stepStems(catalog, start, "lily-white", -1), start, "minus at zero changes nothing");
+  assert.equal(stepStems(catalog, start, "no-such-flower", 1), start, "an unknown flower changes nothing");
+
+  let d = start;
+  for (let i = 0; i < 5; i++) d = stepExtra(catalog, d, "keychain", 1);
+  assert.equal(groupCount(catalog, d, "keychain"), 3, "keychains stop at the group's most (3)");
+  d = stepExtra(catalog, stepExtra(catalog, start, "crochet-rose", 1), "crochet-lily", 1);
+  assert.equal(priceDesign(catalog, { ...d, stems: { "lily-white": 1 } }).lines.at(-1)?.amount, 1495, "two crochet flowers cost 995 + 500");
+
+  const withBreath = setFiller(start, "babys-breath", "medium");
+  assert.equal(withBreath.fillers["babys-breath"], "medium");
+  assert.ok(!("babys-breath" in setFiller(withBreath, "babys-breath", null).fillers), "None removes the filler");
+}
+
+// The WhatsApp summary names everything, the total and the link back to the design.
+{
+  const d = design({ stems: { "rose-red": 12 }, fillers: { "babys-breath": "light" }, wrap: "black-gold", ribbon: "gold" });
+  const priced = priceDesign(catalog, d);
+  const text = designSummary(catalog, d, priced, "https://sanguine-co.com/en/build?s=classic", (n) => `Tk ${n}`);
+  for (const part of ["Rose, red x12", "Baby's breath (light)", "Black and gold", "Gold", `Total: Tk ${priced.total}`, "https://sanguine-co.com/en/build?s=classic"]) {
+    assert.ok(text.includes(part), `summary is missing "${part}"`);
+  }
+  assert.ok(!text.includes("\u2014"), "no em dashes in the summary");
 }
 
 console.log("builder: all checks passed");

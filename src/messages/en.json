@@ -824,5 +824,60 @@
     "productDescDhaka": "{price}, delivered in Dhaka. Same-day express if you order by {cutoff}.",
     "shopTitleDhaka": "Flower delivery in Dhaka · Bouquets from {from}",
     "shopDescDhaka": "Fresh bouquets made to order and delivered in Dhaka, from {from}. Price confirmed before you pay; same-day express if you order by {cutoff}."
+  },
+  "builder": {
+    "metaTitle": "Design your bouquet · Sanguine",
+    "metaDescription": "Choose every stem, the wrap and the ribbon, see your bouquet drawn and priced as you go, and send it to us. Made fresh in Dhaka.",
+    "ghost": "Yours",
+    "kicker": "Bouquet builder · Dhaka",
+    "title": "Design your bouquet",
+    "lede": "Pick the flowers stem by stem, then the wrap and the finishing. The price updates as you go.",
+    "sketchTitle": "A sketch of your bouquet",
+    "sketchNote": "A sketch, not a photo. We send you a photo of the real bouquet before it leaves.",
+    "emptyHint": "Add flowers below, or start from an idea:",
+    "idea": {
+      "roses": "12 red roses",
+      "lilies": "3 white lilies",
+      "sunny": "Sunflowers and gerberas"
+    },
+    "undo": "Undo",
+    "startAgain": "Start again",
+    "shape": "Shape",
+    "shapes": {
+      "classic": "Classic",
+      "dome": "Round dome",
+      "heart": "Flat heart"
+    },
+    "choices": "Your choices",
+    "tabs": {
+      "flowers": "Flowers",
+      "wrapping": "Wrapping",
+      "finishing": "Finishing"
+    },
+    "perStem": "{price} a stem",
+    "less": "One less: {name}",
+    "more": "One more: {name}",
+    "wrap": "Wrap",
+    "ribbon": "Ribbon",
+    "none": "None",
+    "free": "Free",
+    "level": {
+      "light": "Light",
+      "medium": "Medium",
+      "full": "Full"
+    },
+    "each": "{price} each",
+    "ladder": "{first} for the first, {next} for each more",
+    "groupTotal": "{n} chosen: {total}",
+    "priceBar": "Price",
+    "advanceFrom": "Advance from {amount}",
+    "stems": "{n, plural, one {# stem} other {# stems}}",
+    "review": "Review",
+    "reviewTitle": "Your bouquet",
+    "total": "Total",
+    "advanceRule": "To confirm, pay an advance of {soon} for today or tomorrow, or {later} for any later date. The rest is paid on delivery.",
+    "madeFresh": "Made fresh to order in Dhaka. We confirm the date and delivery fee on WhatsApp.",
+    "sendWhatsapp": "Send on WhatsApp",
+    "keepEditing": "Keep editing"
   }
 }

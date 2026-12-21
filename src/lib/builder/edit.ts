@@ -1,0 +1,87 @@
+import type { BuilderCatalog, FillerLevel, Shape } from "./catalog";
+import { MAX_STEMS_PER_COLOUR, type Design } from "./design";
+import type { PricedDesign } from "./price";
+
+/**
+ * Small, pure changes to a design, one per button on the builder page. Each returns a new
+ * design and leaves the old one alone, so the page can keep earlier designs for Undo.
+ */
+
+const SHAPE_WORDS: Record<Shape, string> = { classic: "Classic", dome: "Round dome", heart: "Flat heart" };
+
+const without = <T,>(m: Record<string, T>, id: string): Record<string, T> =>
+  Object.fromEntries(Object.entries(m).filter(([k]) => k !== id));
+
+/** Stems of one flower, all colours together. */
+export function kindStems(catalog: BuilderCatalog, d: Design, kindId: string): number {
+  return catalog.colours.filter((c) => c.kind === kindId).reduce((s, c) => s + (d.stems[c.id] ?? 0), 0);
+}
+
+/**
+ * One tap of plus (dir 1) or minus (dir -1) on a flower colour. The first plus on a flower
+ * with a minimum (standard roses: 10) adds the whole minimum at once, so nobody taps ten times.
+ */
+export function stepStems(catalog: BuilderCatalog, d: Design, colourId: string, dir: 1 | -1): Design {
+  const colour = catalog.colours.find((c) => c.id === colourId);
+  const kind = colour && catalog.kinds.find((k) => k.id === colour.kind);
+  if (!colour || !kind) return d;
+  const now = d.stems[colourId] ?? 0;
+  const jump = dir === 1 && kindStems(catalog, d, kind.id) === 0 ? Math.max(1, kind.minStems) : 1;
+  const next = Math.min(MAX_STEMS_PER_COLOUR, Math.max(0, now + dir * jump));
+  if (next === now) return d;
+  return { ...d, stems: next === 0 ? without(d.stems, colourId) : { ...d.stems, [colourId]: next } };
+}
+
+export function setShape(d: Design, shape: Shape): Design {
+  return d.shape === shape ? d : { ...d, shape };
+}
+
+export function setWrap(d: Design, wrap: string): Design {
+  return d.wrap === wrap ? d : { ...d, wrap };
+}
+
+export function setRibbon(d: Design, ribbon: string): Design {
+  return d.ribbon === ribbon ? d : { ...d, ribbon };
+}
+
+/** A filler level, or null for none. */
+export function setFiller(d: Design, fillerId: string, level: FillerLevel | null): Design {
+  if ((d.fillers[fillerId] ?? null) === level) return d;
+  return { ...d, fillers: level === null ? without(d.fillers, fillerId) : { ...d.fillers, [fillerId]: level } };
+}
+
+/** How many extras of one group are in the design. */
+export function groupCount(catalog: BuilderCatalog, d: Design, groupId: string): number {
+  return catalog.extras.filter((e) => e.group === groupId).reduce((s, e) => s + (d.extras[e.id] ?? 0), 0);
+}
+
+/** Plus or minus on an extra; a group never goes over its most (3 keychains, 3 crochet flowers). */
+export function stepExtra(catalog: BuilderCatalog, d: Design, extraId: string, dir: 1 | -1): Design {
+  const extra = catalog.extras.find((e) => e.id === extraId);
+  const group = extra && catalog.extraGroups.find((g) => g.id === extra.group);
+  if (!extra || !group) return d;
+  if (dir === 1 && groupCount(catalog, d, group.id) >= group.max) return d;
+  const now = d.extras[extraId] ?? 0;
+  const next = Math.max(0, now + dir);
+  if (next === now) return d;
+  return { ...d, extras: next === 0 ? without(d.extras, extraId) : { ...d.extras, [extraId]: next } };
+}
+
+/** The design in plain English for WhatsApp, with the link that reopens it. */
+export function designSummary(catalog: BuilderCatalog, d: Design, priced: PricedDesign, link: string, money: (n: number) => string): string {
+  const wrap = catalog.wraps.find((w) => w.id === d.wrap);
+  const ribbon = catalog.ribbons.find((r) => r.id === d.ribbon);
+  const lines = priced.lines.slice(1).map((l) => `- ${l.label}${l.qty > 1 && !l.label.includes(" x") ? ` x${l.qty}` : ""}: ${money(l.amount)}`);
+  return [
+    "Hello Sanguine, I designed a bouquet on your website:",
+    "",
+    `Shape: ${SHAPE_WORDS[d.shape]}`,
+    ...lines,
+    `- Wrap: ${wrap?.name ?? d.wrap}, ribbon: ${ribbon?.name ?? d.ribbon}`,
+    `- ${priced.lines[0]?.label ?? "Making"}: ${money(priced.lines[0]?.amount ?? 0)}`,
+    "",
+    `Total: ${money(priced.total)} (${priced.stems} stems)`,
+    "",
+    `My design: ${link}`,
+  ].join("\n");
+}
