@@ -1,0 +1,187 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { SHAPES, type BuilderCatalog, type FillerLevel, type Shape } from "@/lib/builder/catalog";
+import { designFromParams, designToParams, emptyDesign, type Design } from "@/lib/builder/design";
+import { priceDesign } from "@/lib/builder/price";
+import { addFlowerAt, arrangeForMe, designSummary, moveFlower, removeFlower, setFiller, setRibbon, setShape, setWrap, stepExtra, stepStems } from "@/lib/builder/edit";
+import { layoutDesign } from "@/lib/builder/layout";
+import { depositForQuote } from "@/lib/pricing";
+import { trackPixel } from "@/lib/meta-pixel";
+import { formatBdt } from "@/lib/utils";
+import MovableSketch from "./MovableSketch";
+import { usePaletteDrag } from "./usePaletteDrag";
+import BuilderReview from "./BuilderReview";
+import { FinishPanel, FlowersPanel, WrapPanel } from "./BuilderPanels";
+
+interface Props {
+  catalog: BuilderCatalog;
+  /** Advance % when the bouquet is wanted within 48 hours, and the cap for a later date. */
+  advancePct: number;
+  laterAdvancePct: number;
+  whatsappNumber: string;
+}
+
+const TABS = ["flowers", "wrapping", "finishing"] as const;
+type Tab = (typeof TABS)[number];
+
+const MAX_UNDO = 50;
+
+/** Starting ideas, written as design links so a switched-off flower simply drops out. */
+const IDEAS = [
+  { id: "roses", params: "s=classic&f=rose-red.12&b=leaves.light&w=black-matte&r=red" },
+  { id: "lilies", params: "s=classic&f=lily-white.1&b=leaves.medium&w=white-frosted&r=ivory" },
+  { id: "sunny", params: "s=dome&f=sunflower.3,gerbera-orange.6,gerbera-yellow.4&b=leaves.medium&w=kraft&r=ivory" },
+] as const;
+
+interface History { past: Design[]; now: Design }
+
+/**
+ * sanguine-co.com/build: the customer designs a bouquet stem by stem and sees it drawn and
+ * priced as they go. The design lives in the address, so it can be shared or reopened, and
+ * is sent to the shop on WhatsApp with that link.
+ */
+export default function BuilderClient({ catalog, advancePct, laterAdvancePct, whatsappNumber }: Props) {
+  const t = useTranslations("builder");
+  const locale = useLocale() as "en" | "bn";
+  const money = useCallback((n: number) => formatBdt(n, locale), [locale]);
+  const [state, setState] = useState<History>(() => ({ past: [], now: emptyDesign(catalog) }));
+  const [tab, setTab] = useState<Tab>("flowers");
+  const [reviewing, setReviewing] = useState(false);
+  const [link, setLink] = useState("");
+  const design = state.now;
+
+  // A shared link opens its design (read after the first paint: the server has no address bar).
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("f") || params.has("s")) setState({ past: [], now: designFromParams(params, catalog) });
+  }, [catalog]);
+
+  // Keep the address in step with the design, without adding a history entry per tap.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    url.search = new URLSearchParams(designToParams(design)).toString().replace(/%2C/g, ",");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search);
+    setLink(url.toString());
+  }, [design]);
+
+  const change = useCallback((edit: (d: Design) => Design) => {
+    setState((s) => {
+      const next = edit(s.now);
+      return next === s.now ? s : { past: [...s.past, s.now].slice(-MAX_UNDO), now: next };
+    });
+  }, []);
+
+  const undo = () => setState((s) => (s.past.length === 0 ? s : { past: s.past.slice(0, -1), now: s.past[s.past.length - 1] }));
+  const startAgain = () => change(() => emptyDesign(catalog));
+  const pickIdea = (params: string) => change(() => designFromParams(new URLSearchParams(params), catalog));
+
+  // Drop a moved flower using the layout of the design it was dragged in.
+  const onMove = useCallback((key: string, x: number, y: number) => {
+    change((d) => moveFlower(d, layoutDesign(catalog, d).heads, key, x, y));
+  }, [catalog, change]);
+
+  // Dragging flowers out of the bouquet, and in from the list (each uses the layout of the
+  // design it was dropped on, so the flowers already there stay put).
+  const onRemove = useCallback((key: string) => {
+    change((d) => removeFlower(d, layoutDesign(catalog, d).heads, key));
+  }, [catalog, change]);
+  const onDropNew = useCallback((colourId: string, x: number, y: number) => {
+    change((d) => addFlowerAt(catalog, d, layoutDesign(catalog, d).heads, colourId, x, y));
+  }, [catalog, change]);
+  const onTapNew = useCallback((colourId: string) => change((d) => stepStems(catalog, d, colourId, 1)), [catalog, change]);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const layout = useMemo(() => layoutDesign(catalog, design), [catalog, design]);
+  const palette = usePaletteDrag(svgRef, layout.scale, onDropNew, onTapNew);
+
+  const priced = useMemo(() => priceDesign(catalog, design), [catalog, design]);
+  const ready = priced.problems.length === 0;
+  const advanceSoon = ready ? depositForQuote(priced.total, advancePct) : 0;
+  const advanceLater = ready ? depositForQuote(priced.total, Math.min(advancePct, laterAdvancePct)) : 0;
+  const whatsappHref = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(designSummary(catalog, design, priced, link, money))}`;
+
+  return (
+    <div className="bld">
+      <div className={"bld-picture" + (palette.ghost?.over ? " is-drop-target" : "")}>
+        <MovableSketch catalog={catalog} design={design} layout={layout} onMove={onMove} onRemove={onRemove} svgRef={svgRef}
+          className="bld-sketch" title={t("sketchTitle")} />
+        {palette.ghost
+          ? <p className="bld-drop-hint" role="status">{palette.ghost.over ? t("dropToAdd") : t("dragIntoBouquet")}</p>
+          : priced.stems > 0 && <p className="bld-move-hint">{layout.pinned ? t("moveHintOut") : t("moveHint")}</p>}
+        {priced.stems === 0 && (
+          <div className="bld-empty">
+            <p>{t("emptyHint")}</p>
+            <div className="bld-ideas">
+              {IDEAS.map((idea) => (
+                <button key={idea.id} type="button" onClick={() => pickIdea(idea.params)}>{t(`idea.${idea.id}`)}</button>
+              ))}
+            </div>
+          </div>
+        )}
+        <p className="bld-note">{t("sketchNote")}</p>
+        <div className="bld-tools">
+          <button type="button" onClick={undo} disabled={state.past.length === 0}>{t("undo")}</button>
+          {layout.pinned && <button type="button" onClick={() => change(arrangeForMe)}>{t("arrange")}</button>}
+          <button type="button" onClick={startAgain} disabled={priced.stems === 0 && Object.keys(design.extras).length === 0}>{t("startAgain")}</button>
+        </div>
+      </div>
+
+      <div className="bld-controls">
+        <fieldset className="bld-shapes">
+          <legend>{t("shape")}</legend>
+          {SHAPES.map((s: Shape) => (
+            <button key={s} type="button" aria-pressed={design.shape === s} onClick={() => change((d) => setShape(d, s))}>
+              {t(`shapes.${s}`)}
+            </button>
+          ))}
+        </fieldset>
+
+        <div className="bld-tabs" role="tablist" aria-label={t("choices")}>
+          {TABS.map((id) => (
+            <button key={id} type="button" role="tab" id={`bld-tab-${id}`} aria-selected={tab === id}
+              aria-controls={`bld-panel-${id}`} onClick={() => setTab(id)}>{t(`tabs.${id}`)}</button>
+          ))}
+        </div>
+        <div role="tabpanel" id={`bld-panel-${tab}`} aria-labelledby={`bld-tab-${tab}`} className="bld-panel">
+          {tab === "flowers" && (
+            <FlowersPanel catalog={catalog} design={design} money={money} locale={locale}
+              onStep={(id, dir) => change((d) => stepStems(catalog, d, id, dir))} onShowFinishing={() => setTab("finishing")}
+              onPick={palette.start} />
+          )}
+          {tab === "wrapping" && (
+            <WrapPanel catalog={catalog} design={design} money={money}
+              onWrap={(id) => change((d) => setWrap(d, id))} onRibbon={(id) => change((d) => setRibbon(d, id))} />
+          )}
+          {tab === "finishing" && (
+            <FinishPanel catalog={catalog} design={design} money={money}
+              onFiller={(id, level: FillerLevel | null) => change((d) => setFiller(d, id, level))}
+              onExtra={(id, dir) => change((d) => stepExtra(catalog, d, id, dir))} />
+          )}
+        </div>
+      </div>
+
+      <div className="bld-bar" role="region" aria-label={t("priceBar")}>
+        {priced.stems > 0 && priced.problems.length > 0 && (
+          <p className="bld-problem" role="status">{priced.problems[0]}</p>
+        )}
+        <div className="bld-bar-row">
+          <div className="bld-total">
+            <strong>{priced.stems > 0 ? money(priced.total) : money(0)}</strong>
+            <span>{ready ? t("advanceFrom", { amount: money(advanceLater) }) : t("stems", { n: priced.stems })}</span>
+          </div>
+          <button type="button" className="bld-send" disabled={!ready} onClick={() => setReviewing(true)}>{t("review")}</button>
+        </div>
+      </div>
+
+      {palette.ghost && (
+        <div className={"bld-ghost" + (palette.ghost.over ? " is-over" : "")} aria-hidden="true"
+          style={{ left: palette.ghost.x, top: palette.ghost.y, backgroundImage: `url(${palette.ghost.image})` }} />
+      )}
+
+      <BuilderReview open={reviewing} onClose={() => setReviewing(false)} priced={priced} money={money}
+        advanceSoon={advanceSoon} advanceLater={advanceLater} whatsappHref={whatsappHref}
+        onSend={() => trackPixel("Lead", { contentName: "Custom bouquet", contentCategory: "bespoke" })} />
+    </div>
+  );
+}

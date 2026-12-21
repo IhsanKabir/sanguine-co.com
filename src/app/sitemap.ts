@@ -22,6 +22,7 @@ function entry(
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     ...entry("", { priority: 1.0, changeFrequency: "daily" }),
+    ...entry("/build", { priority: 0.8, changeFrequency: "weekly" }),
     ...entry("/atelier", { priority: 0.6, changeFrequency: "monthly" }),
     ...entry("/journal", { priority: 0.6, changeFrequency: "monthly" }),
     ...entry("/faq", { priority: 0.6, changeFrequency: "monthly" }),
