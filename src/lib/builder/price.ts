@@ -1,10 +1,12 @@
-import { colourIsOn, ladderPrice, type BuilderCatalog } from "./catalog";
+import { colourIsOn, ladderAddOn, ladderMaking, ladderPrice, type BuilderCatalog, type FlowerKind } from "./catalog";
 import type { Design } from "./design";
 
 export interface PriceLine {
   label: string;
   qty: number;
   amount: number;
+  /** The label already says how many ("Roses, 6 red, 6 pink"), so no "x12" after it. */
+  counted?: boolean;
 }
 
 export interface PricedDesign {
@@ -29,6 +31,15 @@ export function extraGroupTotal(prices: number[], n: number): number {
 
 const SHAPE_NAMES = { classic: "classic", dome: "round dome", heart: "flat heart" } as const;
 
+const plural = (k: FlowerKind): string => (k.name.endsWith("y") ? `${k.name.slice(0, -1)}ies` : `${k.name}s`);
+
+/** Of the ladder flowers in a design, the one whose price carries the wrap and making. */
+function makingCarrier(catalog: BuilderCatalog, d: Design): FlowerKind | undefined {
+  const inDesign = catalog.kinds.filter((k) => k.available && k.ladder
+    && catalog.colours.some((c) => c.kind === k.id && colourIsOn(catalog, c.id) && (d.stems[c.id] ?? 0) > 0));
+  return inDesign.sort((a, b) => ladderMaking(b.ladder!) - ladderMaking(a.ladder!))[0];
+}
+
 /** Flower lines, grouped by flower so its minimum counts all colours together. */
 function flowerLines(catalog: BuilderCatalog, d: Design, problems: string[]): { lines: PriceLine[]; stems: number; laddered: boolean } {
   const lines: PriceLine[] = [];
@@ -48,10 +59,14 @@ function flowerLines(catalog: BuilderCatalog, d: Design, problems: string[]): { 
       if (kind.ladder) parts.push(`${qty} ${c.label.toLowerCase()}`);
       else lines.push({ label: `${kind.name}, ${c.label.toLowerCase()}`, qty, amount: qty * kind.pricePerStem });
     }
-    // Ladder flowers (roses) are one line at the ready-bouquet price for all their stems.
+    // Ladder flowers (roses, lilies) are one line at the ready-bouquet price for all their stems.
+    // The one with the largest making share carries the making; any other joins at its add-on price.
     if (kind.ladder && kindStems > 0) {
+      const carrier = makingCarrier(catalog, d)?.id === kind.id;
       laddered = true;
-      lines.push({ label: `${kind.name}s, ${parts.join(", ")} (wrap and making included)`, qty: kindStems, amount: ladderPrice(kind.ladder, kindStems) });
+      lines.push(carrier
+        ? { label: `${plural(kind)}, ${parts.join(", ")} (wrap and making included)`, qty: kindStems, amount: ladderPrice(kind.ladder, kindStems), counted: true }
+        : { label: `${plural(kind)}, ${parts.join(", ")}`, qty: kindStems, amount: ladderAddOn(kind.ladder, kindStems), counted: true });
     }
     if (kindStems > 0 && kindStems < kind.minStems) {
       problems.push(`${kind.name}s need at least ${kind.minStems} stems in one bouquet: add ${kind.minStems - kindStems} more, or choose another flower.`);

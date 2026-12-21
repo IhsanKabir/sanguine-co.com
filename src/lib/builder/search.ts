@@ -11,9 +11,9 @@ interface Words { bn: string; aliases: string[] }
 
 /** Flowers: Bangla name, then every spelling a customer might type. */
 const KIND_WORDS: Record<string, Words & { noteBn?: string }> = {
-  rose: { bn: "গোলাপ", noteBn: "কমপক্ষে ১০টি", aliases: ["rose", "roses", "golap", "golaap", "gulap", "golab", "গোলাপ", "রোজ"] },
+  rose: { bn: "গোলাপ", noteBn: "কমপক্ষে ১০টি; র‍্যাপ ও বানানো সহ", aliases: ["rose", "roses", "golap", "golaap", "gulap", "golab", "গোলাপ", "রোজ"] },
   "premium-rose": { bn: "প্রিমিয়াম গোলাপ", noteBn: "ইমপোর্টেড, বড় ফুল, যেকোনো সংখ্যায়", aliases: ["premium", "imported", "chinese", "china", "rose", "golap", "gulap", "চাইনিজ", "প্রিমিয়াম", "ইমপোর্টেড", "গোলাপ"] },
-  lily: { bn: "লিলি", noteBn: "প্রতিটি ডালে ৩টি বা বেশি ফুল আর কুঁড়ি", aliases: ["lily", "lilies", "lili", "lilly", "লিলি"] },
+  lily: { bn: "লিলি", noteBn: "প্রতিটি ডালে ৩টি বা বেশি ফুল আর কুঁড়ি; র‍্যাপ ও বানানো সহ", aliases: ["lily", "lilies", "lili", "lilly", "লিলি"] },
   gerbera: { bn: "জারবেরা", aliases: ["gerbera", "gerberas", "jarbera", "jerbera", "zarbera", "gerbara", "জারবেরা", "গারবেরা"] },
   sunflower: { bn: "সূর্যমুখী", aliases: ["sunflower", "sunflowers", "surjomukhi", "shurjomukhi", "surzomukhi", "surjamukhi", "sun", "সূর্যমুখী", "সূর্যমুখি"] },
   gladiolus: { bn: "গ্লাডিওলাস", aliases: ["gladiolus", "gladioli", "gladiolas", "gladiola", "gladious", "গ্লাডিওলাস", "গ্ল্যাডিওলাস"] },

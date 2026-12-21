@@ -31,7 +31,7 @@ const MAX_UNDO = 50;
 /** Starting ideas, written as design links so a switched-off flower simply drops out. */
 const IDEAS = [
   { id: "roses", params: "s=classic&f=rose-red.12&b=leaves.light&w=black-matte&r=red" },
-  { id: "lilies", params: "s=classic&f=lily-white.3&b=babys-breath.light,leaves.medium&w=white-frosted&r=ivory" },
+  { id: "lilies", params: "s=classic&f=lily-white.1&b=leaves.medium&w=white-frosted&r=ivory" },
   { id: "sunny", params: "s=dome&f=sunflower.3,gerbera-orange.6,gerbera-yellow.4&b=leaves.medium&w=kraft&r=ivory" },
 ] as const;
 

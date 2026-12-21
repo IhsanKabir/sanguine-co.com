@@ -118,7 +118,10 @@ export const DEFAULT_BUILDER_CATALOG: BuilderCatalog = {
     { id: "rose", name: "Rose", pricePerStem: 45, minStems: 10, size: "small", note: "From 10 stems, wrap and making included", available: true,
       ladder: [{ stems: 12, price: 990 }, { stems: 25, price: 1500 }, { stems: 50, price: 2950 }, { stems: 100, price: 5000 }] },
     { id: "premium-rose", name: "Premium rose", pricePerStem: 315, minStems: 1, size: "small", note: "Imported, larger heads, any number", available: true },
-    { id: "lily", name: "Lily", pricePerStem: 995, minStems: 1, size: "large", blooms: 3, note: "Each stem has 3 or more blooms, plus buds", available: true },
+    { id: "lily", name: "Lily", pricePerStem: 995, minStems: 1, size: "large", blooms: 3, available: true,
+      note: "Each stem has 3 or more blooms, plus buds; wrap and making included",
+      // Owner, 21 Dec: one stem ৳1,250 like the ready Single Lily; each more stem at the stem price (৳995).
+      ladder: [{ stems: 1, price: 1250 }, { stems: 2, price: 2245 }] },
     { id: "gerbera", name: "Gerbera", pricePerStem: 75, minStems: 1, size: "medium", available: true },
     { id: "sunflower", name: "Sunflower", pricePerStem: 315, minStems: 1, size: "medium", available: true },
     { id: "gladiolus", name: "Gladiolus", pricePerStem: 265, minStems: 1, size: "spike", available: true },
@@ -266,11 +269,29 @@ const endInFive = (v: number): number => Math.max(5, Math.round((v - 5) / 10) * 
  * line between steps, and past either end at the rate of the nearest stretch.
  */
 export function ladderPrice(steps: readonly LadderStep[], n: number): number {
+  const hit = steps.find((s) => s.stems === n);
+  return hit ? hit.price : endInFive(ladderLine(steps, n));
+}
+
+/** The ladder's straight-line value at n stems, unrounded. */
+function ladderLine(steps: readonly LadderStep[], n: number): number {
   const l = [...steps].sort((a, b) => a.stems - b.stems);
-  const hit = l.find((s) => s.stems === n);
-  if (hit) return hit.price;
-  if (l.length === 1) return endInFive((l[0].price / l[0].stems) * n);
-  const i = n < l[0].stems ? 0 : n > l[l.length - 1].stems ? l.length - 2 : l.findIndex((s, j) => j > 0 && s.stems > n) - 1;
+  if (l.length === 1) return (l[0].price / l[0].stems) * n;
+  const i = n <= l[0].stems ? 0 : n >= l[l.length - 1].stems ? l.length - 2 : l.findIndex((s, j) => j > 0 && s.stems > n) - 1;
   const a = l[i], b = l[i + 1];
-  return endInFive(a.price + ((b.price - a.price) / (b.stems - a.stems)) * (n - a.stems));
+  return a.price + ((b.price - a.price) / (b.stems - a.stems)) * (n - a.stems);
+}
+
+/**
+ * The share of a ladder price that is wrap and making: its line taken back to 0 stems (roses
+ * about ৳519, a lily ৳255). When two ladder flowers share a bouquet, the second does not pay
+ * it again.
+ */
+export function ladderMaking(steps: readonly LadderStep[]): number {
+  return Math.max(0, ladderLine(steps, 0));
+}
+
+/** Price of n stems of a ladder flower that joins a bouquet whose making is already paid. */
+export function ladderAddOn(steps: readonly LadderStep[], n: number): number {
+  return endInFive(ladderPrice(steps, n) - ladderMaking(steps));
 }

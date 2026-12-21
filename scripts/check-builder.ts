@@ -5,6 +5,7 @@ import { join } from "node:path";
 import {
   DEFAULT_BUILDER_CATALOG as catalog,
   applyCatalogOverrides,
+  ladderAddOn,
   ladderPrice,
   parseCatalogOverrides,
 } from "../src/lib/builder/catalog";
@@ -57,9 +58,15 @@ const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" "
     fillers: { "babys-breath": "full" },
     extras: { "crochet-rose": 1, "crochet-lily": 1, keychain: 1 },
   }));
-  assert.equal(rich.total, ladderPrice(rose, 10) + 3 * 995 + full + 995 + 500 + 315, "filler and extras added; roses carry the making");
-  const lilies = priceDesign(catalog, design({ stems: { "lily-white": 2 } }));
-  assert.equal(lilies.total, catalog.baseFee + 2 * 995, "without roses the making charge is added");
+  const lily = catalog.kinds.find((k) => k.id === "lily")!.ladder!;
+  assert.equal(rich.total, ladderPrice(rose, 10) + ladderAddOn(lily, 3) + full + 995 + 500 + 315, "filler and extras added; roses carry the making, lilies join without it");
+  const gerberas = priceDesign(catalog, design({ stems: { "gerbera-orange": 5 } }));
+  assert.equal(gerberas.total, catalog.baseFee + 5 * 75, "without roses or lilies the making charge is added");
+  assert.equal(priceDesign(catalog, design({ stems: { "lily-white": 1 } })).total, 1250, "one lily stem = the ready Single Lily, ৳1,250 (owner, 21 Dec)");
+  assert.equal(priceDesign(catalog, design({ stems: { "lily-pink": 2 } })).total, 2245, "each more lily stem at ৳995");
+  assert.equal(priceDesign(catalog, design({ stems: { "rose-red": 12, "lily-white": 1 } })).total, 990 + 995, "roses and a lily: the making is paid once");
+  const both = priceDesign(catalog, design({ stems: { "rose-red": 12, "lily-white": 1 } }));
+  assert.equal(both.lines.filter((l) => l.label.includes("making included")).length, 1, "only one line carries the making");
   assert.ok(rich.lines.some((l) => l.label === "Baby's breath (full)"));
 
   assert.equal(extraGroupTotal([995, 500], 0), 0);
