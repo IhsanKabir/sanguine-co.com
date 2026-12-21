@@ -147,7 +147,8 @@
     "bespokeBody": "Send us a few references (photos, colours, the occasion) and we'll reply with a price and a date within a day or two. Nothing is paid until you accept the price.",
     "bespokeCta": "Request a piece →",
     "comingSoon": "Coming soon",
-    "beingPrepared": "Opening soon."
+    "beingPrepared": "Opening soon.",
+    "buildOwn": "Build your own bouquet"
   },
   "pdp": {
     "addToBag": "Add to bag",
@@ -830,7 +831,7 @@
     "metaTitle": "Design your bouquet · Sanguine",
     "metaDescription": "Choose every stem, the wrap and the ribbon, see your bouquet drawn and priced as you go, and send it to us. Made fresh in Dhaka.",
     "ghost": "Yours",
-    "kicker": "Bouquet builder · Dhaka",
+    "kicker": "Flowers · Bouquet builder",
     "title": "Design your bouquet",
     "lede": "Pick the flowers stem by stem, then the wrap and the finishing. The price updates as you go.",
     "sketchTitle": "A sketch of your bouquet",

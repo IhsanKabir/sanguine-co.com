@@ -1151,3 +1151,5 @@
 .occasion-chip:hover { border-color: var(--gold-deep); background: #fff; }
 .occasion-chip:focus-visible { outline: 2px solid var(--purple-900); outline-offset: 2px; }
 .occasion-chip.is-current { background: var(--purple-900); border-color: var(--purple-900); color: var(--cream); }
+/* A sub-item under its category (the bouquet builder under Flowers). */
+.mobile-nav-sublink { padding-left: 36px; font-size: 14px; color: var(--purple-800); }
