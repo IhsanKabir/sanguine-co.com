@@ -1,8 +1,10 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { FILLER_LEVELS, colourIsOn, type BuilderCatalog, type FillerLevel } from "@/lib/builder/catalog";
+import { FILLER_LEVELS, colourIsOn, type BuilderCatalog, type FillerLevel, type FlowerColour } from "@/lib/builder/catalog";
+import { colourName, kindName, kindNote, searchBuilder } from "@/lib/builder/search";
 import type { Design } from "@/lib/builder/design";
 import { extraGroupTotal } from "@/lib/builder/price";
 import { groupCount, kindStems } from "@/lib/builder/edit";
@@ -32,36 +34,91 @@ interface FlowersProps {
   catalog: BuilderCatalog;
   design: Design;
   money: Money;
+  locale: "en" | "bn";
+  onStep: (colourId: string, dir: 1 | -1) => void;
+  /** Search found a finishing touch (baby's breath, a keychain): open that tab. */
+  onShowFinishing: () => void;
+}
+
+interface ColourRowProps {
+  catalog: BuilderCatalog;
+  colour: FlowerColour;
+  design: Design;
+  locale: "en" | "bn";
+  /** In search results the flower's name is shown with the colour ("Red rose"). */
+  withKind?: boolean;
   onStep: (colourId: string, dir: 1 | -1) => void;
 }
 
-/** Every flower that is on, with its colours and a plus and minus for each. */
-export function FlowersPanel({ catalog, design, money, onStep }: FlowersProps) {
+/** One colour of one flower: its picture, its name and plus and minus. */
+function ColourRow({ catalog, colour, design, locale, withKind, onStep }: ColourRowProps) {
+  const kind = catalog.kinds.find((k) => k.id === colour.kind);
+  const n = design.stems[colour.id] ?? 0;
+  const name = colourName(colour, locale);
+  const label = kind ? `${kindName(kind, locale)}, ${name}` : name;
+  return (
+    <li className={n > 0 ? "is-on" : undefined}>
+      <Image src={colour.image} alt="" width={52} height={52} loading="lazy" />
+      <span className="bld-name">{withKind && kind ? <>{name} <small>{kindName(kind, locale)}</small></> : name}</span>
+      <Stepper label={label} value={n} onStep={(dir) => onStep(colour.id, dir)} />
+    </li>
+  );
+}
+
+/** The search box and, while something is typed, what it found. */
+function FlowerSearch({ catalog, design, locale, onStep, onShowFinishing, query, setQuery }: FlowersProps & { query: string; setQuery: (q: string) => void }) {
   const t = useTranslations("builder");
+  const found = useMemo(() => searchBuilder(catalog, query), [catalog, query]);
+  const typed = query.trim().length > 0;
+  return (
+    <div className="bld-search">
+      <label className="bld-search-box">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M16.5 16.5 21 21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+        <input type="search" aria-label={t("searchLabel")} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("searchPlaceholder")}
+          autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" />
+        {typed && <button type="button" className="bld-search-clear" onClick={() => setQuery("")} aria-label={t("searchClear")}>×</button>}
+      </label>
+      {typed && (
+        <div className="bld-results" aria-live="polite">
+          {found.colours.length > 0 && (
+            <ul className="bld-kind bld-found">
+              {found.colours.map((c) => <ColourRow key={c.id} catalog={catalog} colour={c} design={design} locale={locale} withKind onStep={onStep} />)}
+            </ul>
+          )}
+          {found.others.length > 0 && (
+            <button type="button" className="bld-found-other" onClick={onShowFinishing}>
+              {t("foundFinishing", { names: found.others.map((id) => (catalog.extras.find((e) => e.id === id) ?? catalog.fillers.find((f) => f.id === id))?.name ?? id).join(", ") })}
+            </button>
+          )}
+          {found.colours.length === 0 && found.others.length === 0 && <p className="bld-sub">{t("searchNone")}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The search, then every flower that is on, with its colours and a plus and minus for each. */
+export function FlowersPanel(props: FlowersProps) {
+  const { catalog, design, money, locale, onStep } = props;
+  const t = useTranslations("builder");
+  const [query, setQuery] = useState("");
   return (
     <div className="bld-kinds">
-      {catalog.kinds.filter((k) => k.available).map((kind) => {
+      <FlowerSearch {...props} query={query} setQuery={setQuery} />
+      {query.trim() === "" && catalog.kinds.filter((k) => k.available).map((kind) => {
         const colours = catalog.colours.filter((c) => c.kind === kind.id && colourIsOn(catalog, c.id));
         if (colours.length === 0) return null;
         const total = kindStems(catalog, design, kind.id);
+        const note = kindNote(kind, locale);
         return (
           <section key={kind.id} className={"bld-kind" + (total > 0 ? " is-on" : "")} aria-labelledby={`k-${kind.id}`}>
             <header>
-              <h3 id={`k-${kind.id}`}>{kind.name}</h3>
+              <h3 id={`k-${kind.id}`}>{kindName(kind, locale)}</h3>
               <span className="bld-each">{t("perStem", { price: money(kind.pricePerStem) })}</span>
-              {kind.note && <p>{kind.note}</p>}
+              {note && <p>{note}</p>}
             </header>
             <ul>
-              {colours.map((c) => {
-                const n = design.stems[c.id] ?? 0;
-                return (
-                  <li key={c.id} className={n > 0 ? "is-on" : undefined}>
-                    <Image src={c.image} alt="" width={52} height={52} loading="lazy" />
-                    <span className="bld-name">{c.label}</span>
-                    <Stepper label={`${kind.name}, ${c.label}`} value={n} onStep={(dir) => onStep(c.id, dir)} />
-                  </li>
-                );
-              })}
+              {colours.map((c) => <ColourRow key={c.id} catalog={catalog} colour={c} design={design} locale={locale} onStep={onStep} />)}
             </ul>
           </section>
         );

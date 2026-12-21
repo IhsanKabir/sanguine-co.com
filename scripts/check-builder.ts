@@ -10,6 +10,7 @@ import {
 import { designFromParams, designToParams, emptyDesign, MAX_STEMS_PER_COLOUR, type Design } from "../src/lib/builder/design";
 import { extraGroupTotal, priceDesign } from "../src/lib/builder/price";
 import { MAX_DRAWN_HEADS, insideShape, layoutDesign } from "../src/lib/builder/layout";
+import { searchBuilder } from "../src/lib/builder/search";
 import { arrangeForMe, designSummary, groupCount, moveFlower, setFiller, setShape, stepExtra, stepStems } from "../src/lib/builder/edit";
 
 const design = (patch: Partial<Design>): Design => ({ ...emptyDesign(catalog), ...patch });
@@ -163,7 +164,7 @@ const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" "
   for (const part of ["Rose, red x12", "Baby's breath (light)", "Black and gold", "Gold", `Total: Tk ${priced.total}`, "https://sanguine-co.com/en/build?s=classic"]) {
     assert.ok(text.includes(part), `summary is missing "${part}"`);
   }
-  assert.ok(!text.includes("\u2014"), "no em dashes in the summary");
+  assert.ok(!text.includes(String.fromCharCode(8212)), "no em dashes in the summary");
 }
 
 // Moving flowers by hand: both ways of placing work, and a moved bouquet travels in its link.
@@ -185,7 +186,9 @@ const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" "
 
   const far = moveFlower(base, before.heads, "rose-red.0", 400, -400);
   const [fx, fy] = far.pins["rose-red.0"];
-  assert.ok(insideShape(base.shape, fx, fy), "a flower dropped outside the bouquet stops at its edge");
+  assert.ok(insideShape(base.shape, fx / 1.25, fy / 1.25) && Math.hypot(fx, fy) < 260, "a flower dropped far outside the bouquet stops near its edge");
+  const near = moveFlower(base, before.heads, "rose-red.0", 0, -150);
+  assert.deepEqual(near.pins["rose-red.0"].slice(0, 2), [0, -150], "a hand-placed flower may sit a little past the automatic area");
 
   const link = new URLSearchParams(designToParams(moved));
   const reopened = designFromParams(new URLSearchParams(link.toString()), catalog);
@@ -202,6 +205,37 @@ const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" "
   assert.deepEqual(setShape(moved, "heart").pins, {}, "a new shape is arranged afresh");
   assert.deepEqual(designFromParams(new URLSearchParams("f=rose-red.10&p=rose-red.9_1_2,rose-red.10_3_4,bad,rose-red.1_999_0"), catalog).pins,
     { "rose-red.9": [1, 2] }, "pins for missing stems, bad text or far outside are ignored");
+}
+
+// A lily stem is drawn with its 3 blooms; a dropped flower comes to the front.
+{
+  const d = design({ stems: { "lily-white": 1, "rose-red": 10 } });
+  const lay = layoutDesign(catalog, d);
+  assert.equal(lay.heads.find((h) => h.key === "lily-white.0")!.blooms, 3, "one lily stem carries 3 blooms");
+  assert.equal(lay.heads.find((h) => h.key === "rose-red.0")!.blooms, 1);
+  const dropped = moveFlower(d, lay.heads, "rose-red.2", 0, 0);
+  const after = layoutDesign(catalog, dropped);
+  assert.equal(after.heads.at(-1)!.key, "rose-red.2", "the dropped flower is drawn in front of the rest");
+  const again = moveFlower(dropped, after.heads, "rose-red.5", 20, 20);
+  const last = layoutDesign(catalog, again).heads.slice(-2).map((h) => h.key);
+  assert.deepEqual(last, ["rose-red.2", "rose-red.5"], "the last flower dropped is on top, the one before just behind");
+  assert.ok(!designToParams(again).p!.match(/_\d{3,}(,|$)/), "front-to-back numbers stay small in the link");
+}
+
+// Search in English, Bangla and Banglish.
+{
+  const ids = (q: string) => searchBuilder(catalog, q).colours.map((c) => c.id);
+  for (const q of ["red rose", "lal golap", "লাল গোলাপ", "Lal Golap"]) assert.deepEqual(ids(q), ["rose-red", "premium-rose-red"], `"${q}" finds red roses`);
+  for (const q of ["sunflower", "surjomukhi", "shurjomukhi", "সূর্যমুখী", "সুর্যমুখি"]) assert.deepEqual(ids(q), ["sunflower"], `"${q}" finds sunflowers`);
+  assert.ok(ids("gulap").includes("rose-pink") && ids("gulap").every((id) => id.includes("rose")), "a misspelt rose still finds roses only");
+  assert.ok(ids("golapi").length > 0 && ids("golapi").every((id) => id.endsWith("pink")), "golapi is the colour pink");
+  assert.deepEqual(ids("sada lili"), ["lily-white"]);
+  assert.deepEqual(ids("orkid"), ["orchid-purple"]);
+  assert.ok(ids("হালকা গোলাপি").includes("rose-blush"), "light pink in Bangla");
+  assert.deepEqual(searchBuilder(catalog, "baby's breath").others, ["babys-breath"]);
+  assert.ok(searchBuilder(catalog, "ক্রুশ").others.includes("crochet-lily"), "crochet in Bangla finds the crochet flowers");
+  assert.deepEqual(searchBuilder(catalog, "xyz"), { colours: [], others: [] });
+  assert.deepEqual(searchBuilder(catalog, "   "), { colours: [], others: [] });
 }
 
 console.log("builder: all checks passed");

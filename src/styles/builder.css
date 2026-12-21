@@ -11,7 +11,7 @@
 /* The drawing. */
 .bld-picture { position: sticky; top: var(--bld-top, 69px); z-index: 3; background: var(--purple-50);
   display: grid; justify-items: center; padding: 8px 0 6px; border-bottom: 1px solid var(--line); }
-.bld-sketch { width: min(100%, 300px); height: 30vh; min-height: 200px; max-height: 300px; display: block; }
+.bld-sketch { width: min(100%, 340px); height: 36vh; min-height: 220px; max-height: 340px; display: block; }
 .bld-note { margin: 4px 0 0; font-size: 12px; color: var(--ink-soft); text-align: center; max-width: 40ch; }
 .bld-tools { display: flex; gap: 8px; margin-top: 6px; }
 .bld-tools button, .bld-ghost { background: transparent; border: 1px solid var(--line); border-radius: 999px;
@@ -133,14 +133,24 @@ body:has(.bld-bar) .floating-chat { bottom: 96px; }
   .bld-tools button { pointer-events: auto; background: var(--cream); padding: 7px 12px; font-size: 12px; }
 }
 
-/* Move mode: flowers can be dragged. The page must not scroll under a finger on the drawing,
-   the flowers show a grab hand, and on phones the drawing grows so they are easier to hold. */
-.bld-picture.is-moving .bld-sketch { touch-action: none; }
-.bld-picture.is-moving .bld-sketch [data-key] { cursor: grab; }
-.bld-picture.is-moving .bld-sketch [data-key]:active { cursor: grabbing; }
-.bld-tools button.bld-move[aria-pressed="true"] { background: var(--purple-900); border-color: var(--purple-900); color: var(--cream); }
+/* Dragging: any flower can be picked up (no button first). The hand cursor shows it on a
+   computer; on phones the drawing holds a touch that starts on a flower (MovableSketch). */
+.bld-sketch [data-key] { cursor: grab; touch-action: none; }
+.bld-sketch [data-key].is-lifted { cursor: grabbing; filter: drop-shadow(0 8px 10px rgb(40 20 60 / .35)); }
 .bld-move-hint { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); margin: 0; white-space: nowrap;
-  background: var(--purple-900); color: var(--cream); border-radius: 999px; padding: 6px 14px; font-size: 12px; z-index: 2; pointer-events: none; }
-@media (max-width: 899px) {
-  .bld-picture.is-moving .bld-sketch { height: 52vh; max-height: 460px; width: 100%; }
-}
+  background: rgb(255 255 255 / .92); color: var(--purple-900); border: 1px solid var(--line); border-radius: 999px;
+  padding: 5px 12px; font-size: 12px; z-index: 2; pointer-events: none; }
+
+/* Search. */
+.bld-search { margin-bottom: 4px; }
+.bld-search-box { display: flex; align-items: center; gap: 8px; background: var(--cream); border: 1px solid var(--line);
+  border-radius: 999px; padding: 0 8px 0 16px; color: var(--ink-soft); }
+.bld-search-box:focus-within { border-color: var(--purple-700); box-shadow: 0 0 0 3px rgb(90 40 140 / .12); }
+.bld-search-box input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 13px 0; font: 400 16px/1.2 var(--sans); color: var(--ink); outline: none; }
+.bld-search-box input::-webkit-search-cancel-button { display: none; }
+.bld-search-clear { border: 0; background: transparent; font-size: 22px; line-height: 1; width: 36px; height: 36px; border-radius: 50%; color: var(--ink-soft); cursor: pointer; }
+.bld-results { margin-top: 12px; display: grid; gap: 10px; }
+.bld-found { list-style: none; margin: 0; padding: 6px 14px; }
+.bld-name small { color: var(--ink-soft); font-size: 13px; font-weight: 400; }
+.bld-found-other { justify-self: start; border: 1px dashed var(--purple-400); background: var(--purple-50); color: var(--purple-900);
+  border-radius: 14px; padding: 10px 14px; font: 500 14px/1.3 var(--sans); text-align: left; cursor: pointer; }

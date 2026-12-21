@@ -1,5 +1,5 @@
 import type { BuilderCatalog, FillerLevel, Shape } from "./catalog";
-import { MAX_STEMS_PER_COLOUR, type Design } from "./design";
+import { MAX_STEMS_PER_COLOUR, type Design, type Pin } from "./design";
 import type { PricedDesign } from "./price";
 import { nearestInside, type PlacedHead } from "./layout";
 
@@ -40,14 +40,25 @@ export function setShape(d: Design, shape: Shape): Design {
 
 /**
  * The customer dragged one flower. Every flower now drawn is held where it is, so nothing
- * else jumps, and the dragged one goes where it was dropped (kept inside the bouquet).
+ * else jumps, and the dragged one goes where it was dropped (kept inside the bouquet), in
+ * front of the others so it never hides behind them.
  */
 export function moveFlower(d: Design, heads: readonly PlacedHead[], key: string, x: number, y: number): Design {
   if (!heads.some((h) => h.key === key)) return d;
-  const [px, py] = nearestInside(d.shape, x, y);
-  const pins = Object.fromEntries(heads.map((h) => [h.key, [Math.round(h.x), Math.round(h.y)] as const]));
-  return { ...d, pins: { ...pins, [key]: [Math.round(px), Math.round(py)] as const } };
+  const [px, py] = nearestInside(d.shape, x, y, HAND_ROOM);
+  // Earlier drops keep their order but are renumbered 1, 2, 3..., so the numbers stay small in the link.
+  const raised = heads.filter((h) => h.z > 0 && h.key !== key).sort((a, b) => a.z - b.z);
+  const rank = new Map(raised.map((h, i) => [h.key, i + 1]));
+  const top = raised.length + 1;
+  const pins = Object.fromEntries(heads.map((h): [string, Pin] => {
+    const z = rank.get(h.key);
+    return [h.key, z ? [Math.round(h.x), Math.round(h.y), z] : [Math.round(h.x), Math.round(h.y)]];
+  }));
+  return { ...d, pins: { ...pins, [key]: [Math.round(px), Math.round(py), top] } };
 }
+
+/** How much further out than the automatic layout a flower may be put by hand (a quarter). */
+const HAND_ROOM = 1.25;
 
 /** Back to the drawing placing every flower itself. */
 export function arrangeForMe(d: Design): Design {

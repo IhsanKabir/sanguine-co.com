@@ -10,8 +10,6 @@ interface Props {
   catalog: BuilderCatalog;
   design: Design;
   layout: BouquetLayout;
-  /** When true, flowers follow a finger or the mouse; otherwise the drawing is still. */
-  moving: boolean;
   /** A flower was dropped at (x, y) in the drawing's flower coordinates. */
   onMove: (key: string, x: number, y: number) => void;
   className?: string;
@@ -24,63 +22,85 @@ interface Drag { key: string; pointerId: number; dx: number; dy: number; startX:
 const MIN_MOVE = 3;
 
 /**
- * The bouquet drawing with drag and drop. The drag lives here, so the page and its price are
- * not redrawn on every pointer move; the new place is handed up once, when the flower is dropped.
+ * The bouquet drawing with drag and drop: any flower can be picked up and put somewhere else,
+ * no button first. The drag is followed by listeners added the moment a flower is touched and
+ * removed when it is let go, so no movement is lost however fast the finger is; the page and its
+ * price are told only once, when the flower is dropped.
  */
-export default function MovableSketch({ catalog, design, layout, moving, onMove, className, title }: Props) {
+export default function MovableSketch({ catalog, design, layout, onMove, className, title }: Props) {
   const svg = useRef<SVGSVGElement>(null);
-  const [drag, setDrag] = useState<Drag | null>(null);
+  const drag = useRef<Drag | null>(null);
+  const stop = useRef<(() => void) | null>(null);
+  const onMoveRef = useRef(onMove);
+  const [shown, setShown] = useState<{ key: string; x: number; y: number } | null>(null);
+
+  useEffect(() => { onMoveRef.current = onMove; }, [onMove]);
+  useEffect(() => () => stop.current?.(), []);
 
   /** Screen point to the drawing's flower coordinates. */
   const toLocal = (clientX: number, clientY: number): [number, number] | null => {
-    const el = svg.current;
-    const m = el?.getScreenCTM();
-    if (!el || !m) return null;
+    const m = svg.current?.getScreenCTM();
+    if (!m) return null;
     const p = new DOMPoint(clientX, clientY).matrixTransform(m.inverse());
     return [p.x, p.y - HEADS_OFFSET_Y];
   };
 
   const onHeadPointerDown = (key: string, e: ReactPointerEvent<SVGGElement>) => {
-    if (!moving || (e.pointerType === "mouse" && e.button !== 0)) return;
+    if ((e.pointerType === "mouse" && e.button !== 0) || drag.current) return;
     const head = layout.heads.find((h) => h.key === key);
     const at = toLocal(e.clientX, e.clientY);
     if (!head || !at) return;
     e.preventDefault();
-    setDrag({ key, pointerId: e.pointerId, dx: head.x - at[0], dy: head.y - at[1], startX: head.x, startY: head.y, x: head.x, y: head.y, moved: false });
-  };
+    drag.current = { key, pointerId: e.pointerId, dx: head.x - at[0], dy: head.y - at[1], startX: head.x, startY: head.y, x: head.x, y: head.y, moved: false };
+    setShown({ key, x: head.x, y: head.y });
 
-  // Follow the pointer anywhere on the page until it is let go.
-  useEffect(() => {
-    if (!drag) return;
-    const move = (e: PointerEvent) => {
-      if (e.pointerId !== drag.pointerId) return;
-      const at = toLocal(e.clientX, e.clientY);
-      if (!at) return;
-      const x = at[0] + drag.dx, y = at[1] + drag.dy;
-      setDrag((d) => d && { ...d, x, y, moved: d.moved || Math.hypot(x - d.startX, y - d.startY) > MIN_MOVE });
+    const move = (ev: PointerEvent) => {
+      const d = drag.current;
+      if (!d || ev.pointerId !== d.pointerId) return;
+      const p = toLocal(ev.clientX, ev.clientY);
+      if (!p) return;
+      const x = p[0] + d.dx, y = p[1] + d.dy;
+      drag.current = { ...d, x, y, moved: d.moved || Math.hypot(x - d.startX, y - d.startY) > MIN_MOVE };
+      setShown({ key: d.key, x, y });
     };
-    const end = (e: PointerEvent) => {
-      if (e.pointerId !== drag.pointerId) return;
-      if (drag.moved && e.type === "pointerup") onMove(drag.key, drag.x, drag.y);
-      setDrag(null);
+    const end = (ev: PointerEvent) => {
+      const d = drag.current;
+      if (!d || ev.pointerId !== d.pointerId) return;
+      stop.current?.();
+      if (d.moved && ev.type === "pointerup") onMoveRef.current(d.key, d.x, d.y);
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", end);
     window.addEventListener("pointercancel", end);
-    return () => {
+    stop.current = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", end);
       window.removeEventListener("pointercancel", end);
+      drag.current = null;
+      stop.current = null;
+      setShown(null);
     };
-  }, [drag, onMove]);
+  };
 
-  // Leaving move mode drops whatever was held.
-  useEffect(() => { if (!moving) setDrag(null); }, [moving]);
+  // A finger that lands on a flower holds that flower: stop the page scrolling under it.
+  // Phones (Safari above all) do not honour touch-action on parts of a drawing, so this is
+  // done on the touch itself. A finger landing between flowers still scrolls the page.
+  useEffect(() => {
+    const el = svg.current;
+    if (!el) return;
+    const hold = (e: TouchEvent) => {
+      if (drag.current || (e.target instanceof Element && e.target.closest("[data-key]"))) e.preventDefault();
+    };
+    el.addEventListener("touchstart", hold, { passive: false });
+    el.addEventListener("touchmove", hold, { passive: false });
+    return () => {
+      el.removeEventListener("touchstart", hold);
+      el.removeEventListener("touchmove", hold);
+    };
+  }, []);
 
   return (
     <BouquetSketchFromLayout catalog={catalog} design={design} layout={layout} idPrefix="bld"
-      className={className} title={title} svgRef={svg}
-      dragging={drag ? { key: drag.key, x: drag.x, y: drag.y } : null}
-      onHeadPointerDown={moving ? onHeadPointerDown : undefined} />
+      className={className} title={title} svgRef={svg} dragging={shown} onHeadPointerDown={onHeadPointerDown} />
   );
 }

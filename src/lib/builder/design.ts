@@ -15,7 +15,8 @@ export interface Design {
   pins: Record<string, Pin>;
 }
 
-export type Pin = readonly [number, number];
+/** Where a moved flower sits, and z: the higher, the more in front (the last one dropped is on top). */
+export type Pin = readonly [x: number, y: number, z?: number];
 
 export const MAX_STEMS_PER_COLOUR = 200;
 /** How far from the centre a moved flower may be saved (the drawing box is 520 wide). */
@@ -58,7 +59,8 @@ export function designToParams(d: Design): Record<string, string> {
   out.w = d.wrap;
   out.r = d.ribbon;
   const x = pairs(d.extras); if (x) out.x = x;
-  const p = Object.entries(livePins(d)).map(([k, [px, py]]) => `${k}_${Math.round(px)}_${Math.round(py)}`).join(",");
+  const p = Object.entries(livePins(d))
+    .map(([k, [px, py, pz]]) => `${k}_${Math.round(px)}_${Math.round(py)}${pz ? `_${Math.round(pz)}` : ""}`).join(",");
   if (p) out.p = p;
   return out;
 }
@@ -68,11 +70,11 @@ function readPins(raw: string | null, stems: Record<string, number>): Record<str
   if (!raw) return {};
   const pins: Record<string, Pin> = {};
   for (const part of raw.split(",").slice(0, 200)) {
-    const m = /^([a-z0-9-]{1,60}\.\d{1,3})_(-?\d{1,3})_(-?\d{1,3})$/.exec(part);
+    const m = /^([a-z0-9-]{1,60}\.\d{1,3})_(-?\d{1,3})_(-?\d{1,3})(?:_(\d{1,4}))?$/.exec(part);
     if (!m) continue;
     const [x, y] = [Number(m[2]), Number(m[3])];
     if (Math.abs(x) > PIN_LIMIT || Math.abs(y) > PIN_LIMIT) continue;
-    pins[m[1]] = [x, y];
+    pins[m[1]] = m[4] ? [x, y, Number(m[4])] : [x, y];
   }
   return livePins({ stems, pins });
 }

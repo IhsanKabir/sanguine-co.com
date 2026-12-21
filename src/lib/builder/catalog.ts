@@ -27,6 +27,8 @@ export interface FlowerKind {
   size: HeadSize;
   /** Shown under the name, e.g. why premium roses exist. */
   note?: string;
+  /** Open blooms drawn for one stem (a lily stem carries 3 or more, plus buds). Default 1. */
+  blooms?: number;
   available: boolean;
 }
 
@@ -107,7 +109,7 @@ export const DEFAULT_BUILDER_CATALOG: BuilderCatalog = {
   kinds: [
     { id: "rose", name: "Rose", pricePerStem: 45, minStems: 10, size: "small", note: "From 10 stems", available: true },
     { id: "premium-rose", name: "Premium rose", pricePerStem: 315, minStems: 1, size: "small", note: "Imported, larger heads, any number", available: true },
-    { id: "lily", name: "Lily", pricePerStem: 995, minStems: 1, size: "large", available: true },
+    { id: "lily", name: "Lily", pricePerStem: 995, minStems: 1, size: "large", blooms: 3, note: "Each stem has 3 or more blooms, plus buds", available: true },
     { id: "gerbera", name: "Gerbera", pricePerStem: 75, minStems: 1, size: "medium", available: true },
     { id: "sunflower", name: "Sunflower", pricePerStem: 315, minStems: 1, size: "medium", available: true },
     { id: "gladiolus", name: "Gladiolus", pricePerStem: 265, minStems: 1, size: "spike", available: true },

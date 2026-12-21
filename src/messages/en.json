@@ -879,9 +879,12 @@
     "madeFresh": "Made fresh to order in Dhaka. We confirm the date and delivery fee on WhatsApp.",
     "sendWhatsapp": "Send on WhatsApp",
     "keepEditing": "Keep editing",
-    "move": "Move flowers",
-    "moveDone": "Done",
-    "moveHint": "Drag any flower to where you want it.",
-    "arrange": "Arrange for me"
+    "moveHint": "Drag any flower to move it",
+    "arrange": "Arrange for me",
+    "searchLabel": "Search flowers",
+    "searchPlaceholder": "Search: rose, গোলাপ, golap...",
+    "searchClear": "Clear search",
+    "searchNone": "Nothing found. Try another name, in English or Bangla.",
+    "foundFinishing": "Also found: {names}. Open Finishing"
   }
 }

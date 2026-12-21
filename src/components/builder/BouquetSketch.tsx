@@ -82,15 +82,56 @@ function Backing({ shape, paper, edge, opacity }: { shape: Shape; paper: string;
   return <>{angles.map((a) => <path key={a} d={point} transform={`rotate(${a})`} fill={paper} fillOpacity={opacity} stroke={edge} strokeWidth={2} />)}</>;
 }
 
-function Head({ h, onPointerDown }: { h: PlacedHead; onPointerDown?: DragProps["onHeadPointerDown"] }) {
-  const tall = h.size === "spike";
-  const w = h.w, ht = tall ? w * 2.2 : w;
+/** Where the blooms of a many-bloom stem sit, as shares of the bloom width: one in front, the rest above it. */
+function bloomSpots(n: number): { x: number; y: number; scale: number; rot: number }[] {
+  const back = Array.from({ length: n - 1 }, (_, i) => {
+    const a = ((n === 2 ? -90 : -150 + (120 * i) / (n - 2)) * Math.PI) / 180;
+    return { x: Math.cos(a) * 0.5, y: Math.sin(a) * 0.5 - 0.05, scale: 0.86, rot: Math.round(Math.cos(a) * 34) };
+  });
+  return [...back, { x: 0, y: 0.14, scale: 1, rot: 0 }];
+}
+
+/** A closed green bud on its short stalk, as lily stems carry. */
+function Bud({ x, y, len, rot }: { x: number; y: number; len: number; rot: number }) {
   return (
-    <g transform={`translate(${h.x},${h.y}) rotate(${h.rotate})`} data-key={h.key}
-      onPointerDown={onPointerDown ? (e) => onPointerDown(h.key, e) : undefined}>
-      <image href={h.image} x={-w / 2} y={tall ? -ht * 0.8 : -ht / 2} width={w} height={ht} preserveAspectRatio="xMidYMid meet" />
+    <g transform={`translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rot})`}>
+      <path d={`M0 ${len * 0.6} L0 ${len * 1.1}`} stroke="#5f8a3a" strokeWidth={len * 0.08} />
+      <ellipse rx={len * 0.16} ry={len * 0.55} fill="#a9c76f" stroke="#6f9443" strokeWidth={1.2} />
+      <path d={`M0 ${-len * 0.5} L0 ${len * 0.5}`} stroke="#86a855" strokeWidth={1} strokeOpacity={0.8} />
     </g>
   );
+}
+
+function Head({ h, lifted, onPointerDown }: { h: PlacedHead; lifted?: boolean; onPointerDown?: DragProps["onHeadPointerDown"] }) {
+  const tall = h.size === "spike";
+  const w = h.w, ht = tall ? w * 2.2 : w;
+  const flower = h.blooms > 1
+    ? (
+      <>
+        <Bud x={-w * 0.22} y={-w * 0.86} len={w * 0.42} rot={-18} />
+        <Bud x={w * 0.3} y={-w * 0.8} len={w * 0.36} rot={22} />
+        {bloomSpots(h.blooms).map((b, i) => (
+          <image key={i} href={h.image} x={b.x * w - (w * b.scale) / 2} y={b.y * w - (w * b.scale) / 2} width={w * b.scale} height={w * b.scale}
+            transform={b.rot ? `rotate(${b.rot} ${(b.x * w).toFixed(1)} ${(b.y * w).toFixed(1)})` : undefined} preserveAspectRatio="xMidYMid meet" />
+        ))}
+      </>
+    )
+    : <image href={h.image} x={-w / 2} y={tall ? -ht * 0.8 : -ht / 2} width={w} height={ht} preserveAspectRatio="xMidYMid meet" />;
+  return (
+    <g transform={`translate(${h.x},${h.y}) rotate(${h.rotate})${lifted ? " scale(1.1)" : ""}`} data-key={h.key}
+      className={lifted ? "is-lifted" : undefined}
+      onPointerDown={onPointerDown ? (e) => onPointerDown(h.key, e) : undefined}>
+      {flower}
+    </g>
+  );
+}
+
+/** The green bed shrinks for a small bouquet, so one lily stem is not set on a big empty patch. */
+const BED_CENTRE_Y = -30;
+const BED_FULL_AT = 14;
+function bedScale(layout: BouquetLayout): number {
+  const blooms = layout.heads.reduce((n, h) => n + h.blooms, 0);
+  return Math.min(1, Math.max(0.45, Math.sqrt(blooms / BED_FULL_AT)));
 }
 
 /** The flowers in drawing order, with the one being dragged moved to its pointer and to the front. */
@@ -140,12 +181,14 @@ export function BouquetSketchFromLayout({ layout, catalog, design, idPrefix, cla
         <Backing shape={layout.shape} paper={paper} edge={edge} opacity={opacity} />
         {backLeaves.map((a, i) => <g key={`bl${i}`} transform={`rotate(${a.toFixed(1)}) translate(0,-120)`}><Leaf len={80} gradient={id("leaf")} /></g>)}
         {ringLeaves.map((a, i) => <g key={`rl${i}`} transform={`rotate(${a.toFixed(1)}) translate(0,-140)`}><Leaf len={70} gradient={id("leaf")} /></g>)}
+        <g transform={`translate(0,${BED_CENTRE_Y}) scale(${bedScale(layout).toFixed(2)}) translate(0,${-BED_CENTRE_Y})`}>
         <g clipPath={`url(#${id("bed")})`}>
           <path d={BED[layout.shape]} fill="#2e4a26" />
           {bedLeaves.map((l, i) => <g key={`bd${i}`} transform={`translate(${l.x.toFixed(0)},${l.y.toFixed(0)}) rotate(${l.rot.toFixed(0)})`}><Leaf len={46} gradient={id("leaf")} /></g>)}
         </g>
+        </g>
         {layout.babysBreath.map((s, i) => <g key={`bb${i}`} transform={`translate(${s.x},${s.y})`}><BabysBreath seed={s.seed} scale={s.scale} /></g>)}
-        <g filter={`url(#${id("shadow")})`}>{headsToDraw(layout.heads, dragging).map((h) => <Head key={h.key} h={h} onPointerDown={onHeadPointerDown} />)}</g>
+        <g filter={`url(#${id("shadow")})`}>{headsToDraw(layout.heads, dragging).map((h) => <Head key={h.key} h={h} lifted={dragging?.key === h.key} onPointerDown={onHeadPointerDown} />)}</g>
         <path d={FRONT} fill={`url(#${id("front")})`} fillOpacity={clear ? 0.6 : opacity} stroke={edge} strokeWidth={wrap.accent ? 3 : 2} />
         <g clipPath={`url(#${id("frontclip")})`}>{dots.map((p, i) => <circle key={`dt${i}`} cx={p.x.toFixed(0)} cy={p.y.toFixed(0)} r={3} fill={wrap.accent} fillOpacity={0.7} />)}</g>
         <path d="M150 70 Q 60 150 -10 360" fill="none" stroke={shade(paper, 0.25)} strokeWidth={3} strokeOpacity={0.5} />

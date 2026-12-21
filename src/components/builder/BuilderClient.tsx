@@ -49,7 +49,6 @@ export default function BuilderClient({ catalog, advancePct, laterAdvancePct, wh
   const [tab, setTab] = useState<Tab>("flowers");
   const [reviewing, setReviewing] = useState(false);
   const [link, setLink] = useState("");
-  const [moving, setMoving] = useState(false);
   const design = state.now;
 
   // A shared link opens its design (read after the first paint: the server has no address bar).
@@ -84,7 +83,6 @@ export default function BuilderClient({ catalog, advancePct, laterAdvancePct, wh
 
   const layout = useMemo(() => layoutDesign(catalog, design), [catalog, design]);
   const priced = useMemo(() => priceDesign(catalog, design), [catalog, design]);
-  const isMoving = moving && priced.stems > 0;
   const ready = priced.problems.length === 0;
   const advanceSoon = ready ? depositForQuote(priced.total, advancePct) : 0;
   const advanceLater = ready ? depositForQuote(priced.total, Math.min(advancePct, laterAdvancePct)) : 0;
@@ -92,10 +90,10 @@ export default function BuilderClient({ catalog, advancePct, laterAdvancePct, wh
 
   return (
     <div className="bld">
-      <div className={"bld-picture" + (isMoving ? " is-moving" : "")}>
-        <MovableSketch catalog={catalog} design={design} layout={layout} moving={isMoving} onMove={onMove}
+      <div className="bld-picture">
+        <MovableSketch catalog={catalog} design={design} layout={layout} onMove={onMove}
           className="bld-sketch" title={t("sketchTitle")} />
-        {isMoving && <p className="bld-move-hint" role="status">{t("moveHint")}</p>}
+        {priced.stems > 0 && !layout.pinned && <p className="bld-move-hint">{t("moveHint")}</p>}
         {priced.stems === 0 && (
           <div className="bld-empty">
             <p>{t("emptyHint")}</p>
@@ -109,11 +107,8 @@ export default function BuilderClient({ catalog, advancePct, laterAdvancePct, wh
         <p className="bld-note">{t("sketchNote")}</p>
         <div className="bld-tools">
           <button type="button" onClick={undo} disabled={state.past.length === 0}>{t("undo")}</button>
-          <button type="button" className="bld-move" aria-pressed={isMoving} disabled={priced.stems === 0}
-            onClick={() => setMoving((m) => !m)}>{isMoving ? t("moveDone") : t("move")}</button>
-          {isMoving && layout.pinned
-            ? <button type="button" onClick={() => change(arrangeForMe)}>{t("arrange")}</button>
-            : <button type="button" onClick={startAgain} disabled={priced.stems === 0 && Object.keys(design.extras).length === 0}>{t("startAgain")}</button>}
+          {layout.pinned && <button type="button" onClick={() => change(arrangeForMe)}>{t("arrange")}</button>}
+          <button type="button" onClick={startAgain} disabled={priced.stems === 0 && Object.keys(design.extras).length === 0}>{t("startAgain")}</button>
         </div>
       </div>
 
@@ -135,8 +130,8 @@ export default function BuilderClient({ catalog, advancePct, laterAdvancePct, wh
         </div>
         <div role="tabpanel" id={`bld-panel-${tab}`} aria-labelledby={`bld-tab-${tab}`} className="bld-panel">
           {tab === "flowers" && (
-            <FlowersPanel catalog={catalog} design={design} money={money}
-              onStep={(id, dir) => change((d) => stepStems(catalog, d, id, dir))} />
+            <FlowersPanel catalog={catalog} design={design} money={money} locale={locale}
+              onStep={(id, dir) => change((d) => stepStems(catalog, d, id, dir))} onShowFinishing={() => setTab("finishing")} />
           )}
           {tab === "wrapping" && (
             <WrapPanel catalog={catalog} design={design} money={money}

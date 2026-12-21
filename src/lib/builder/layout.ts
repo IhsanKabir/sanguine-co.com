@@ -18,6 +18,10 @@ export interface PlacedHead {
   w: number;
   size: HeadSize;
   rotate: number;
+  /** Open blooms on this stem (lilies: 3), drawn as one cluster that moves together. */
+  blooms: number;
+  /** Drawing order: 0 for placed flowers; flowers dropped by hand count up and sit in front. */
+  z: number;
 }
 
 export interface FillerSprig { x: number; y: number; scale: number; seed: number }
@@ -65,14 +69,16 @@ const CENTRE: [number, number] = [0, -20];
 
 /**
  * The point itself when it is inside the shape, else the nearest point inside on the line
- * back to the centre: a flower dragged off the edge stops at the edge.
+ * back to the centre: a flower dragged off the edge stops at the edge. `room` above 1 widens
+ * the shape (a hand-placed flower may sit further out than the automatic ones).
  */
-export function nearestInside(shape: Shape, x: number, y: number): [number, number] {
-  if (insideShape(shape, x, y)) return [x, y];
+export function nearestInside(shape: Shape, x: number, y: number, room = 1): [number, number] {
+  const inside = (px: number, py: number) => insideShape(shape, px / room, py / room);
+  if (inside(x, y)) return [x, y];
   let lo = 0, hi = 1;
   for (let i = 0; i < 14; i++) {
     const mid = (lo + hi) / 2;
-    if (insideShape(shape, CENTRE[0] + (x - CENTRE[0]) * mid, CENTRE[1] + (y - CENTRE[1]) * mid)) lo = mid; else hi = mid;
+    if (inside(CENTRE[0] + (x - CENTRE[0]) * mid, CENTRE[1] + (y - CENTRE[1]) * mid)) lo = mid; else hi = mid;
   }
   return [CENTRE[0] + (x - CENTRE[0]) * lo * 0.97, CENTRE[1] + (y - CENTRE[1]) * lo * 0.97];
 }
@@ -114,32 +120,39 @@ export function layoutDesign(catalog: BuilderCatalog, d: Design): BouquetLayout 
   const seed = hashText(new URLSearchParams(designToParams({ ...d, wrap: "", ribbon: "", pins: {} })).toString());
   const r = rng(seed ^ 0x9e3779b9);
   const sizeOf = new Map(catalog.kinds.map((k) => [k.id, k.size] as const));
+  const bloomsOf = new Map(catalog.kinds.map((k) => [k.id, k.blooms ?? 1] as const));
 
   // One entry per stem, large heads first so they spread evenly before the small ones fill in.
   const stems = catalog.colours
     .filter((c) => (d.stems[c.id] ?? 0) > 0)
-    .flatMap((c) => Array.from({ length: d.stems[c.id] }, (_, n) => ({ c, key: `${c.id}.${n}`, size: sizeOf.get(c.kind) ?? "small" })))
+    .flatMap((c) => Array.from({ length: d.stems[c.id] }, (_, n) => ({
+      c, key: `${c.id}.${n}`, size: sizeOf.get(c.kind) ?? "small", blooms: Math.max(1, bloomsOf.get(c.kind) ?? 1),
+    })))
     .sort((a, b) => PLACE_ORDER[a.size] - PLACE_ORDER[b.size])
     .slice(0, MAX_DRAWN_HEADS);
 
   const pins = livePins(d);
-  const pinnedPts = stems.flatMap((s) => (pins[s.key] ? [pins[s.key]] : []));
+  const pinnedPts = stems.flatMap((s) => (pins[s.key] ? [[pins[s.key][0], pins[s.key][1]] as const] : []));
   const free = spreadPoints(d.shape, stems.length - pinnedPts.length, seed, pinnedPts);
   let nextFree = 0;
   const pts = stems.map((s) => pins[s.key] ?? free[nextFree++]);
+  const zOf = (key: string) => pins[key]?.[2] ?? 0;
   const k = density(stems.length);
-  const heads: PlacedHead[] = stems.map(({ c, key, size }, i) => ({
+  const heads: PlacedHead[] = stems.map(({ c, key, size, blooms }, i) => ({
     key,
     colourId: c.id,
     image: c.image,
     x: Math.round(pts[i][0] * 10) / 10,
     y: Math.round(pts[i][1] * 10) / 10,
-    w: Math.round(BASE_WIDTH[size] * k * (0.9 + r() * 0.16)),
+    w: Math.round(BASE_WIDTH[size] * k * (0.9 + r() * 0.16) * (blooms > 1 ? 0.98 : 1)),
     size,
     rotate: size === "spike" ? Math.round((pts[i][0] / 6) + (r() - 0.5) * 10) : Math.round((r() - 0.5) * 50),
+    blooms,
+    z: zOf(key),
   }));
-  // Drawn back (top) to front (bottom), so lower heads overlap the ones behind.
-  heads.sort((a, b) => a.y - b.y);
+  // Drawn back (top) to front (bottom), so lower heads overlap the ones behind; flowers the
+  // customer dropped come after, the last one dropped in front of everything.
+  heads.sort((a, b) => a.z - b.z || a.y - b.y);
 
   const level = d.fillers["babys-breath"];
   const babysBreath: FillerSprig[] = level
