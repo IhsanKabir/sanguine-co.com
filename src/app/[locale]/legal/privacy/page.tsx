@@ -17,7 +17,7 @@ function EnglishSection() {
     <>
       <div className="legal-kicker">PRIVACY POLICY</div>
       <h1>What we keep, and why we keep it.</h1>
-      <p className="legal-lede">Last updated: 24 November 2026.</p>
+      <p className="legal-lede">Last updated: 22 December 2026.</p>
 
       <h2>What we collect</h2>
       <p>When you place an order with Sanguine, we collect your name, delivery address, phone number, and email so we can send your parcel and tell you where it is. When you create an account, we additionally store an encrypted password (or a record of your Google sign-in) and a record of your past orders.</p>
@@ -31,6 +31,7 @@ function EnglishSection() {
         <li>the payment provider processing your payment, if any (none at present: we collect cash on delivery)</li>
         <li>the email and SMS providers that send you transactional messages (Brevo, SSL Wireless)</li>
         <li>the hosting and database services that operate the website (Vercel, Supabase)</li>
+        <li>Sentry, which tells us when a page breaks: the page and the error, with email addresses and phone numbers masked</li>
         <li>Meta, only if you accept all cookies: the pages you visit and that you sent a pre-order, never your contact details</li>
       </ul>
 
@@ -66,7 +67,7 @@ function BangleSection() {
     <>
       <div className="legal-kicker">গোপনীয়তা নীতি</div>
       <h1>আমরা কী রাখি, এবং কেন রাখি।</h1>
-      <p className="legal-lede">সর্বশেষ আপডেট: ২৪ নভেম্বর ২০২৬।</p>
+      <p className="legal-lede">সর্বশেষ আপডেট: ২২ ডিসেম্বর ২০২৬।</p>
 
       <h2>আমরা যা সংগ্রহ করি</h2>
       <p>আপনি যখন সাঙ্গুইনে অর্ডার দেন, তখন আপনার পার্সেল পাঠাতে এবং তার অবস্থান জানাতে আমরা আপনার নাম, ডেলিভারি ঠিকানা, ফোন নম্বর ও ইমেইল সংগ্রহ করি। আপনি যখন একটি অ্যাকাউন্ট খোলেন, তখন এর সঙ্গে এনক্রিপ্টেড পাসওয়ার্ড (বা গুগল সাইন-ইনের একটি রেকর্ড) এবং আপনার পূর্ববর্তী অর্ডারের তালিকাও সংরক্ষণ করি।</p>
@@ -80,6 +81,7 @@ function BangleSection() {
         <li>পেমেন্ট প্রসেসর, যদি থাকে (বর্তমানে নেই: আমরা ক্যাশ অন ডেলিভারিতে নিই)</li>
         <li>ট্রানজ্যাকশনাল ইমেইল ও SMS পাঠানো প্রদানকারী (Brevo, SSL Wireless)</li>
         <li>হোস্টিং ও ডাটাবেস পরিষেবা যা ওয়েবসাইটটি চালায় (Vercel, Supabase)</li>
+        <li>Sentry, যা কোনো পাতা ভেঙে গেলে আমাদের জানায়: পাতা ও ত্রুটির বিবরণ, ইমেইল ঠিকানা ও ফোন নম্বর ঢেকে রেখে</li>
         <li>মেটা, কেবল আপনি সব কুকি গ্রহণ করলে: আপনি কোন পাতা দেখেছেন এবং প্রি-অর্ডার পাঠিয়েছেন কিনা, আপনার যোগাযোগের তথ্য কখনও নয়</li>
       </ul>
 

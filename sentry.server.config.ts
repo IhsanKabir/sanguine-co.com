@@ -6,6 +6,7 @@
  * the Sentry project exists. Add SENTRY_DSN to Vercel env vars to activate.
  */
 import * as Sentry from "@sentry/nextjs";
+import { scrubEvent } from "./src/lib/monitoring-mask";
 
 Sentry.init({
   dsn: process.env.SENTRY_DSN,
@@ -22,8 +23,9 @@ Sentry.init({
   beforeSend(event) {
     const msg = event.message ?? event.exception?.values?.[0]?.value ?? "";
     if (/EMAXCONNSESSION|prepared statement|connection terminated/i.test(msg)) return null;
-    return event;
+    return scrubEvent(event);
   },
+  beforeSendTransaction: (event) => scrubEvent(event),
 
   environment: process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? "development",
   release: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12),
