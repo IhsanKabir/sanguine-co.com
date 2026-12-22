@@ -7,15 +7,18 @@
  * it identifies the project, not the auth.
  */
 import * as Sentry from "@sentry/nextjs";
+import { scrubEvent } from "./src/lib/monitoring-mask";
 
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
   enabled: !!process.env.NEXT_PUBLIC_SENTRY_DSN,
+  // Reports go through the site's own address (src/app/api/monitoring), so ad blockers do not drop them.
+  tunnel: "/api/monitoring",
+  sendDefaultPii: false,
 
   // Browser performance + Core Web Vitals capture.
   tracesSampleRate: 0.2,         // 20%: keep cost low while still useful
-  replaysSessionSampleRate: 0,   // No session replay by default: privacy first
-  replaysOnErrorSampleRate: 1.0, // ...but if something errors, capture the replay
+  // No screen replays: tested 22 Dec 2026, the recorder cost the phone speed score about 8 points.
 
   beforeSend(event) {
     // Drop common noisy errors that aren't actionable.
@@ -23,8 +26,9 @@ Sentry.init({
     if (/ResizeObserver|Non-Error promise rejection captured|Loading chunk \d+ failed/i.test(msg)) {
       return null;
     }
-    return event;
+    return scrubEvent(event);
   },
+  beforeSendTransaction: (event) => scrubEvent(event),
 
   environment: process.env.NEXT_PUBLIC_VERCEL_ENV ?? "production",
 });
