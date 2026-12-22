@@ -1,0 +1,6 @@
+# How to tell Sanguine about a security problem on sanguine-co.com (RFC 9116).
+# Renew before the Expires date below.
+Contact: mailto:concierge@sanguine-co.com
+Expires: 2027-12-21T23:59:59.000Z
+Preferred-Languages: en, bn
+Canonical: https://sanguine-co.com/.well-known/security.txt
