@@ -834,8 +834,8 @@
     "kicker": "Flowers · Bouquet builder",
     "title": "Design your bouquet",
     "lede": "Pick the flowers stem by stem, then the wrap and the finishing. The price updates as you go.",
-    "sketchTitle": "A sketch of your bouquet",
-    "sketchNote": "A sketch, not a photo. We send you a photo of the real bouquet before it leaves.",
+    "sketchTitle": "A preview of your bouquet",
+    "sketchNote": "A preview made from sample photos, so your wrap and flowers may look a little different. We send you a photo of the real bouquet before it leaves.",
     "emptyHint": "Add flowers below, or start from an idea:",
     "idea": {
       "roses": "12 red roses",
