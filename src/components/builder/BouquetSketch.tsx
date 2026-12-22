@@ -156,9 +156,9 @@ function DrawnCrochetRose({ w }: { w: number }) {
   );
 }
 
-/** Crochet flowers tucked in at the front of the bouquet, standing above the wrap's edge. */
+/** Crochet flowers tucked in at the front of the bouquet, standing above the wrap's edge (stems hidden when the wrap is a photo). */
 const CROCHET_SPOTS = [{ x: 92, y: 46, rot: 14 }, { x: -92, y: 46, rot: -14 }, { x: 0, y: 66, rot: 0 }];
-function CrochetFlowers({ catalog, design }: { catalog: BuilderCatalog; design: Design }) {
+export function CrochetFlowers({ catalog, design, stems = true }: { catalog: BuilderCatalog; design: Design; stems?: boolean }) {
   const w = 124;
   return (
     <g>
@@ -166,7 +166,7 @@ function CrochetFlowers({ catalog, design }: { catalog: BuilderCatalog; design: 
         const at = CROCHET_SPOTS[i];
         return (
           <g key={`${e.id}-${i}`} transform={`translate(${at.x},${at.y}) rotate(${at.rot})`}>
-            <path d={`M0 ${w * 0.3} L0 ${w * 0.9}`} stroke="#6f9443" strokeWidth={5} />
+            {stems && <path d={`M0 ${w * 0.3} L0 ${w * 0.9}`} stroke="#6f9443" strokeWidth={5} />}
             {e.image
               ? <image href={e.image} x={-w / 2} y={-w / 2} width={w} height={w} preserveAspectRatio="xMidYMid meet" />
               : <DrawnCrochetRose w={w * 0.8} />}
@@ -177,18 +177,19 @@ function CrochetFlowers({ catalog, design }: { catalog: BuilderCatalog; design: 
   );
 }
 
-/** Keychains hung from the bow on a chain, beside the wrap where they show at full size. */
+/** Keychains hung from the bow (its knot at knotY) on a chain, at `spots`, beside the wrap where they show at full size. */
 const KEYCHAIN_SPOTS = [{ x: 122, y: 262, rot: -8 }, { x: -122, y: 262, rot: 8 }, { x: 128, y: 150, rot: -4 }];
-function Keychains({ catalog, design }: { catalog: BuilderCatalog; design: Design }) {
+export interface KeychainSpot { x: number; y: number; rot: number }
+export function Keychains({ catalog, design, knotY = 300, spots = KEYCHAIN_SPOTS }: { catalog: BuilderCatalog; design: Design; knotY?: number; spots?: KeychainSpot[] }) {
   const w = 124;
   return (
     <g>
       {piecesOf(catalog, design, "keychain").map((e, i) => {
-        const at = KEYCHAIN_SPOTS[i];
+        const at = spots[i];
         const ringY = at.y - w * 0.5;
         return (
           <g key={`${e.id}-${i}`}>
-            <path d={`M0 300 Q ${at.x * 0.5} ${ringY + 40} ${at.x} ${ringY}`} fill="none" stroke="#a8a8b0" strokeWidth={2.4} strokeDasharray="4 3" />
+            <path d={`M0 ${knotY} Q ${at.x * 0.5} ${ringY + 40} ${at.x} ${ringY}`} fill="none" stroke="#a8a8b0" strokeWidth={2.4} strokeDasharray="4 3" />
             <circle cx={at.x} cy={ringY} r={8} fill="none" stroke="#bdbdc6" strokeWidth={3} />
             {e.image && <image href={e.image} x={at.x - w / 2} y={ringY + 4} width={w} height={w} preserveAspectRatio="xMidYMin meet" transform={`rotate(${at.rot} ${at.x} ${ringY})`} />}
           </g>
@@ -207,7 +208,7 @@ function bedScale(layout: BouquetLayout): number {
 }
 
 /** The flowers in drawing order, with the one being dragged moved to its pointer and to the front. */
-function headsToDraw(heads: PlacedHead[], dragging: DragProps["dragging"]): PlacedHead[] {
+export function headsToDraw(heads: PlacedHead[], dragging: DragProps["dragging"]): PlacedHead[] {
   if (!dragging) return heads;
   const moved = heads.find((h) => h.key === dragging.key);
   if (!moved) return heads;
@@ -281,3 +282,6 @@ export function BouquetSketchFromLayout({ layout, catalog, design, idPrefix, cla
 export default function BouquetSketch(props: Props) {
   return <BouquetSketchFromLayout {...props} layout={layoutDesign(props.catalog, props.design)} />;
 }
+
+/** The props every bouquet drawing takes (the photo drawing too). */
+export type { Props as SketchProps };

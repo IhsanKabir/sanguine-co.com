@@ -315,6 +315,16 @@ const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" "
   assert.ok(size(120) <= 1.12, "and the largest still fits the picture");
   const one = layoutDesign(catalog, design({ stems: { "lily-white": 1 } }));
   assert.ok(one.scale < 0.7, "one lily stem (3 blooms) is a small bouquet");
+  // Positions drawn before the photo look (22 Dec 2026): links saved earlier must open the same bouquet.
+  const drawn = (shape: Design["shape"], stems: Design["stems"]) => layoutDesign(catalog, design({ shape, stems })).heads.map((h) => `${h.key}@${h.x},${h.y}`).join(" ");
+  assert.equal(drawn("classic", { "rose-red": 20 }), "rose-red.11@-3.8,-149.7 rose-red.1@63.3,-136.1 rose-red.3@-58,-117 rose-red.16@86.3,-98.2 rose-red.18@-100.5,-98.2 rose-red.13@18.4,-96.7 rose-red.9@-21.5,-62.9 rose-red.7@115.8,-60.3 rose-red.5@44,-50.9 rose-red.6@-112.3,-43.2 rose-red.19@-74.2,-31.4 rose-red.17@6.7,-19.7 rose-red.0@-44.7,-1.9 rose-red.15@-100.5,8.6 rose-red.2@102.7,11.4 rose-red.10@41.5,14.6 rose-red.14@-23.8,43.9 rose-red.8@-82.8,59.5 rose-red.12@74.2,59.5 rose-red.4@11.7,85.6", "an old 20-rose link draws as before");
+  assert.equal(drawn("heart", { "rose-pink": 10, "lily-white": 2 }), "lily-white.1@92.5,-160.1 rose-pink.4@-38.5,-142.3 rose-pink.0@-123.9,-135.9 rose-pink.9@133.7,-97.7 rose-pink.8@-86.6,-73 rose-pink.6@68.7,-71.3 rose-pink.3@-7.7,-62.8 rose-pink.1@123.3,-18.7 rose-pink.2@-122.5,-8 rose-pink.7@-48.8,-2.8 rose-pink.5@70.1,47.4 lily-white.0@-15.3,61.3", "an old heart link draws as before");
+  for (const shape of ["classic", "dome", "heart"] as const) {
+    const [h] = layoutDesign(catalog, design({ shape, stems: { "lily-white": 1 } })).heads;
+    assert.ok(Math.abs(h.x) <= 1 && Math.abs(h.y + 20) <= 1, `a single ${shape} stem sits in the middle of the wrap, not in a corner`);
+  }
+  for (const wrap of catalog.wraps) assert.ok(existsSync(join(process.cwd(), "public", "builder", "wraps", `${wrap.id}.webp`)), `wrap photo for ${wrap.id} is missing`);
+  for (const ribbon of catalog.ribbons) assert.ok(existsSync(join(process.cwd(), "public", "builder", "wraps", `bow-${ribbon.id}.webp`)), `bow photo for ${ribbon.id} is missing`);
 
   for (const e of catalog.extras) if (e.image) assert.ok(existsSync(join(process.cwd(), "public", e.image)), `picture for ${e.id} is missing`);
 }

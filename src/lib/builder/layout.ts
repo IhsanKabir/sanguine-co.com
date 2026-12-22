@@ -98,6 +98,12 @@ export function spreadPoints(shape: Shape, n: number, seed: number, fixed: reado
   const taken: (readonly [number, number])[] = [...fixed];
   const tries = n > 60 ? 160 : 320;
   for (let k = 0; k < n; k++) {
+    // A bouquet of one stem goes in the middle, not in a corner of the wrap. Only then: with
+    // more stems the first point decides all the others, and saved links must not reshuffle.
+    if (n === 1 && taken.length === 0) {
+      pts.push([0, CENTRE[1]]);
+      break;
+    }
     let best: [number, number] = [0, 0];
     let bestD = -1;
     for (let t = 0; t < tries; t++) {

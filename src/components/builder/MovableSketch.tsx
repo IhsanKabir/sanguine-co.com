@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import type { BuilderCatalog } from "@/lib/builder/catalog";
 import type { Design } from "@/lib/builder/design";
 import type { BouquetLayout } from "@/lib/builder/layout";
-import { BouquetSketchFromLayout, headsCentreY } from "./BouquetSketch";
+import { headsCentreY } from "./BouquetSketch";
+import { PhotoSketchFromLayout } from "./PhotoSketch";
 
 interface Props {
   catalog: BuilderCatalog;
@@ -118,7 +119,7 @@ export default function MovableSketch({ catalog, design, layout, onMove, onRemov
 
   return (
     <>
-      <BouquetSketchFromLayout catalog={catalog} design={design} layout={layout} idPrefix="bld"
+      <PhotoSketchFromLayout catalog={catalog} design={design} layout={layout} idPrefix="bld"
         className={className} title={title} svgRef={svg} dragging={shown} onHeadPointerDown={onHeadPointerDown} />
       {shown?.out && <p className="bld-drop-hint is-remove" role="status">{t("dropToRemove")}</p>}
     </>
