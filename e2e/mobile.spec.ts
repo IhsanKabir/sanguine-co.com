@@ -17,6 +17,21 @@ test.describe("mobile · 390px touch profile", () => {
     expect(overflow).toBeLessThanOrEqual(1);
   });
 
+  test("the builder's price bar stays on top at the very end of the page", async ({ page }) => {
+    // Every top-level part of the page is its own layer; the footer, coming after main, used to
+    // paint over main's fixed price bar once the page was scrolled to its end, hiding Review.
+    await page.goto("/en/build?s=classic&f=rose-red.12&w=black-matte&r=black");
+    const send = page.locator(".bld-bar .bld-send");
+    await expect(send).toBeVisible({ timeout: 20_000 });
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(async () => {
+      const box = await send.boundingBox();
+      if (!box) return false;
+      return page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest(".bld-send"),
+        [box.x + box.width / 2, box.y + box.height / 2]);
+    }, { timeout: 10_000 }).toBe(true);
+  });
+
   test("tapping a bouquet opens its sheet, and Pre-order is not covered @db", async ({ page }) => {
     skipWithoutDb();
     await page.goto(`/en/shop/${KNOWN_SEGMENT_ID}`);
