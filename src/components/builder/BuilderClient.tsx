@@ -49,6 +49,8 @@ export default function BuilderClient({ catalog, advancePct, laterAdvancePct, wh
   const [state, setState] = useState<History>(() => ({ past: [], now: emptyDesign(catalog) }));
   const [tab, setTab] = useState<Tab>("flowers");
   const [reviewing, setReviewing] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const pictureRef = useRef<HTMLDivElement>(null);
   const [link, setLink] = useState("");
   const design = state.now;
 
@@ -95,6 +97,45 @@ export default function BuilderClient({ catalog, advancePct, laterAdvancePct, wh
   const layout = useMemo(() => layoutDesign(catalog, design), [catalog, design]);
   const palette = usePaletteDrag(svgRef, layout.scale, onDropNew, onTapNew);
 
+  // Full screen: the same drawing (so dragging works unchanged) fills the space between the
+  // site's menu and the price bar. The page behind neither scrolls nor takes focus, it is back
+  // where it was on closing, and Escape closes the view (not while the review is open: Escape
+  // closes that first).
+  const reviewingRef = useRef(reviewing);
+  useEffect(() => { reviewingRef.current = reviewing; }, [reviewing]);
+  useEffect(() => {
+    const el = pictureRef.current;
+    if (!expanded || !el) return;
+    const scrolled = window.scrollY;
+    const nav = document.querySelector(".nav"), bar = document.querySelector(".bld-bar");
+    const fit = () => {
+      const top = nav?.getBoundingClientRect().bottom ?? 0;
+      const barTop = bar?.getBoundingClientRect().top ?? window.innerHeight;
+      el.style.setProperty("--bld-full-top", `${Math.max(0, Math.round(top))}px`);
+      el.style.setProperty("--bld-full-bottom", `${Math.max(0, Math.round(window.innerHeight - barTop))}px`);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !reviewingRef.current) setExpanded(false); };
+    // Lock first, then measure: a locked page can hide the menu, and the view then starts at the top.
+    document.documentElement.classList.add("bld-locked");
+    fit();
+    const frame = requestAnimationFrame(fit);
+    // The price bar grows when a warning shows; phones resize the screen as their address bar hides.
+    const watch = new ResizeObserver(fit);
+    if (bar) watch.observe(bar);
+    window.visualViewport?.addEventListener("resize", fit);
+    window.addEventListener("resize", fit);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      cancelAnimationFrame(frame);
+      watch.disconnect();
+      window.visualViewport?.removeEventListener("resize", fit);
+      window.removeEventListener("resize", fit);
+      window.removeEventListener("keydown", onKey);
+      document.documentElement.classList.remove("bld-locked");
+      window.scrollTo(0, scrolled);
+    };
+  }, [expanded]);
+
   const priced = useMemo(() => priceDesign(catalog, design), [catalog, design]);
   const ready = priced.problems.length === 0;
   const advanceSoon = ready ? depositForQuote(priced.total, advancePct) : 0;
@@ -103,7 +144,7 @@ export default function BuilderClient({ catalog, advancePct, laterAdvancePct, wh
 
   return (
     <div className="bld">
-      <div className={"bld-picture" + (palette.ghost?.over ? " is-drop-target" : "")}>
+      <div ref={pictureRef} className={"bld-picture" + (palette.ghost?.over ? " is-drop-target" : "") + (expanded ? " is-expanded" : "")}>
         <MovableSketch catalog={catalog} design={design} layout={layout} onMove={onMove} onRemove={onRemove} svgRef={svgRef}
           className="bld-sketch" title={t("sketchTitle")} />
         {palette.ghost
@@ -120,6 +161,12 @@ export default function BuilderClient({ catalog, advancePct, laterAdvancePct, wh
             </div>
           </div>
         )}
+        <button type="button" className="bld-expand" aria-expanded={expanded} aria-label={expanded ? t("closeFullScreen") : t("fullScreen")}
+          title={expanded ? t("closeFullScreen") : t("fullScreen")} onClick={() => setExpanded((e) => !e)}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            {expanded ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
+          </svg>
+        </button>
         <p className="bld-note">{t("sketchNote")}</p>
         <div className="bld-tools">
           <button type="button" onClick={undo} disabled={state.past.length === 0}>{t("undo")}</button>
@@ -128,7 +175,7 @@ export default function BuilderClient({ catalog, advancePct, laterAdvancePct, wh
         </div>
       </div>
 
-      <div className="bld-controls">
+      <div className="bld-controls" inert={expanded}>
         <fieldset className="bld-shapes">
           <legend>{t("shape")}</legend>
           {SHAPES.map((s: Shape) => (

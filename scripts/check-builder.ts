@@ -13,6 +13,7 @@ import { designFromParams, designToParams, emptyDesign, MAX_STEMS_PER_COLOUR, ty
 import { MAKING_LABEL, extraGroupTotal, priceDesign } from "../src/lib/builder/price";
 import { MAX_DRAWN_HEADS, bouquetScale, insideShape, layoutDesign } from "../src/lib/builder/layout";
 import { searchBuilder } from "../src/lib/builder/search";
+import { BOUQUET_EXTENT, fitView } from "../src/lib/builder/view";
 import { addFlowerAt, arrangeForMe, designSummary, groupCount, moveFlower, removeFlower, setFiller, setShape, stepExtra, stepStems } from "../src/lib/builder/edit";
 
 const design = (patch: Partial<Design>): Design => ({ ...emptyDesign(catalog), ...patch });
@@ -326,6 +327,18 @@ const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" "
   for (const wrap of catalog.wraps) assert.ok(existsSync(join(process.cwd(), "public", "builder", "wraps", `${wrap.id}.webp`)), `wrap photo for ${wrap.id} is missing`);
   for (const ribbon of catalog.ribbons) assert.ok(existsSync(join(process.cwd(), "public", "builder", "wraps", `bow-${ribbon.id}.webp`)), `bow photo for ${ribbon.id} is missing`);
 
+  // Too many stems for the shape: the message says which shape takes them (100 roses are on the rose ladder).
+  assert.equal(problems(design({ shape: "classic", stems: { "rose-red": 100 } })), "A classic bouquet holds at most 60 stems: choose Round dome for more.", "100 roses in a classic point to a round dome");
+  assert.equal(problems(design({ shape: "dome", stems: { "rose-red": 100 } })), "", "100 roses fit a round dome");
+  // The drawing's frame fits the bouquet: everything shows, and a small bouquet is not lost in empty space.
+  for (const scale of [0.62, 0.8, 1, 1.08]) for (const kx of [1, 1.12]) for (const spike of [false, true]) {
+    const centreY = -40 - Math.max(0, scale - 1) * 160;
+    const v = fitView(scale, centreY, kx, spike);
+    const top = centreY + scale * (spike ? BOUQUET_EXTENT.spikeTop : BOUQUET_EXTENT.top), bottom = centreY + scale * BOUQUET_EXTENT.bottom;
+    const half = BOUQUET_EXTENT.halfWidth * kx * scale;
+    assert.ok(v.y <= top && v.y + v.h >= bottom && v.x <= -half && v.x + v.w >= half, `the whole bouquet is in the frame (scale ${scale}, width ${kx}, spike ${spike})`);
+    assert.ok((bottom - top) / v.h >= 0.75, `the bouquet fills most of the frame's height (scale ${scale})`);
+  }
   for (const e of catalog.extras) if (e.image) assert.ok(existsSync(join(process.cwd(), "public", e.image)), `picture for ${e.id} is missing`);
 }
 
