@@ -212,3 +212,6 @@ html.bld-locked, html.bld-locked body { overflow: hidden; }
 .bld-quick-less { position: absolute; top: -4px; left: 0; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line);
   background: var(--cream); color: var(--purple-900); font: 600 16px/1 var(--sans); display: grid; place-items: center; padding: 0; cursor: pointer; }
 @media (hover: hover) { .bld-quick-pick:hover img { border-color: var(--purple-400); } }
+
+/* Movement is done in PhotoSketch (useFlowerMotion): glide from the old place, bloom in when new. */
+.bld-sketch .bld-bloom { transform-origin: 0 0; }

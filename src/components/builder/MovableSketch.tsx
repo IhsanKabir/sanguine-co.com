@@ -40,6 +40,8 @@ export function overDrawing(svg: SVGSVGElement | null, clientX: number, clientY:
 
 /** Smallest move (in drawing units) that counts as a drag rather than a tap. */
 const MIN_MOVE = 3;
+/** How long a dropped flower skips the glide (longer than the glide itself, builder.css). */
+const SETTLE_MS = 700;
 
 /**
  * The bouquet drawing with drag and drop: any flower can be picked up and put somewhere else,
@@ -54,6 +56,13 @@ export default function MovableSketch({ catalog, design, layout, onMove, onRemov
   const onMoveRef = useRef(onMove);
   const onRemoveRef = useRef(onRemove);
   const [shown, setShown] = useState<{ key: string; x: number; y: number; out: boolean } | null>(null);
+  // The flower just dropped lands where the finger let go, without gliding from its old place.
+  const [settleKey, setSettleKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!settleKey) return;
+    const done = window.setTimeout(() => setSettleKey(null), SETTLE_MS);
+    return () => window.clearTimeout(done);
+  }, [settleKey]);
 
   useEffect(() => { onMoveRef.current = onMove; onRemoveRef.current = onRemove; }, [onMove, onRemove]);
   useEffect(() => () => stop.current?.(), []);
@@ -84,6 +93,7 @@ export default function MovableSketch({ catalog, design, layout, onMove, onRemov
       if (!d || ev.pointerId !== d.pointerId) return;
       stop.current?.();
       if (!d.moved || ev.type !== "pointerup") return;
+      setSettleKey(d.key);
       if (d.out) onRemoveRef.current(d.key);
       else onMoveRef.current(d.key, d.x, d.y);
     };
@@ -120,7 +130,7 @@ export default function MovableSketch({ catalog, design, layout, onMove, onRemov
   return (
     <>
       <PhotoSketchFromLayout catalog={catalog} design={design} layout={layout} idPrefix="bld"
-        className={className} title={title} svgRef={svg} dragging={shown} onHeadPointerDown={onHeadPointerDown} />
+        className={className} title={title} svgRef={svg} dragging={shown} onHeadPointerDown={onHeadPointerDown} settleKey={settleKey} />
       {shown?.out && <p className="bld-drop-hint is-remove" role="status">{t("dropToRemove")}</p>}
     </>
   );
