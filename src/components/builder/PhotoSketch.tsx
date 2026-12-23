@@ -1,4 +1,5 @@
 import type { Design } from "@/lib/builder/design";
+import { useLayoutEffect, useRef } from "react";
 import { rng, type BouquetLayout, type PlacedHead } from "@/lib/builder/layout";
 import { fitView, viewBoxAttr } from "@/lib/builder/view";
 import { CrochetFlowers, headsCentreY, headsToDraw, Keychains, type DragProps, type SketchProps } from "./BouquetSketch";
@@ -46,7 +47,13 @@ const HEAD_GROW = 1.12;
 /** Photo pixels to flower units (`kx` widens the wrap for a dome). */
 const photoToUnits = (kx: number) => `scale(${kx},1) scale(${(1 / PHOTO.s).toFixed(5)}) translate(${-PHOTO.ox},${-PHOTO.oy})`;
 
-const depthOf = (h: PlacedHead) => (h.y < BACK_ROW_Y ? 0 : h.y < MIDDLE_ROW_Y ? 1 : 2);
+/** How far a flower sits from the bouquet's middle, 0 at the centre to about 1 at its rim. */
+const RIM_DISTANCE = 150;
+const fromMiddle = (h: PlacedHead) => Math.min(1.2, Math.hypot(h.x, h.y + 20) / RIM_DISTANCE);
+/** Back rows and the rim of the dome sit a little darker, so the bouquet looks rounded, not flat. */
+const depthOf = (h: PlacedHead) => (fromMiddle(h) > 0.82 || h.y < BACK_ROW_Y ? 0 : h.y < MIDDLE_ROW_Y ? 1 : 2);
+/** Flowers toward the rim are drawn a little smaller, as they turn away on a real dome. */
+const domeSize = (h: PlacedHead) => 1 - 0.14 * Math.min(1, fromMiddle(h)) ** 2;
 
 function leafPath(len: number) {
   const w = len * 0.28;
@@ -78,7 +85,7 @@ function Bloom({ href, x, y, size, rot, turn }: { href: string; x: number; y: nu
 }
 
 function PhotoHead({ h, leaf, lifted, leaving, held, onPointerDown }: { h: PlacedHead; leaf: [string, string]; lifted?: boolean; leaving?: boolean; held?: boolean; onPointerDown?: DragProps["onHeadPointerDown"] }) {
-  const w = h.w * HEAD_GROW;
+  const w = h.w * HEAD_GROW * domeSize(h);
   let body;
   if (h.blooms > 1) {
     const spots = LILY_BLOOMS.slice(-Math.min(h.blooms, LILY_BLOOMS.length));
@@ -95,24 +102,27 @@ function PhotoHead({ h, leaf, lifted, leaving, held, onPointerDown }: { h: Place
     body = <image href={h.image} x={-w / 2} y={-w / 2} width={w} height={w} preserveAspectRatio="xMidYMid meet" />;
   }
   return (
-    <g transform={`translate(${h.x},${h.y}) rotate(${h.rotate})${lifted ? " scale(1.1)" : ""}`} data-key={h.key}
-      className={lifted ? (leaving ? "is-lifted is-leaving" : "is-lifted") : undefined}
+    // Placed by CSS transform, so useFlowerMotion can glide it from where it was.
+    <g style={{ transform: `translate(${h.x}px, ${h.y}px) rotate(${h.rotate}deg)${lifted ? " scale(1.1)" : ""}` }} data-key={h.key}
+      className={["bld-head", lifted ? (leaving ? "is-lifted is-leaving" : "is-lifted") : ""].filter(Boolean).join(" ")}
       opacity={held ? 0 : undefined} onPointerDown={onPointerDown ? (e) => onPointerDown(h.key, e) : undefined}>
-      {body}
+      {/* Grows in its own spot when added (the outer group carries the position). */}
+      <g className="bld-bloom">{body}</g>
     </g>
   );
 }
 
-/** Flowers in drawing order, cut into runs of the same depth so each run shares one filter (cheap on phones). */
-function depthRuns(heads: PlacedHead[]): { depth: number; heads: PlacedHead[] }[] {
-  const runs: { depth: number; heads: PlacedHead[] }[] = [];
-  for (const h of heads) {
-    const d = depthOf(h);
-    const last = runs[runs.length - 1];
-    if (last && last.depth === d) last.heads.push(h);
-    else runs.push({ depth: d, heads: [h] });
-  }
-  return runs;
+/**
+ * Flowers in three fixed layers (back, middle, front; one shared filter each, cheap on phones) plus the
+ * flowers dropped by hand, in front in the order they were dropped. Fixed layers keep each flower's
+ * element in place when the bouquet changes, so it can glide instead of jumping.
+ */
+function headLayers(heads: PlacedHead[]): { key: string; depth: number; heads: PlacedHead[] }[] {
+  const placed = heads.filter((h) => h.z === 0);
+  return [
+    ...[0, 1, 2].map((d) => ({ key: `d${d}`, depth: d, heads: placed.filter((h) => depthOf(h) === d) })),
+    { key: "hand", depth: 2, heads: heads.filter((h) => h.z > 0) },
+  ];
 }
 
 /**
@@ -149,7 +159,7 @@ function BabysBreathClouds({ layout, design, skip }: { layout: BouquetLayout; de
   const beside = layout.heads.filter((_, i) => i % GYP_EVERY[level] === 0).map((h) => ({ head: h.key, x: h.x + (r() - 0.5) * h.w, y: h.y + (r() - 0.3) * h.w * 0.7, scale: 1 }));
   const extra = level === "full" ? layout.heads.filter((_, i) => i % 2 === 1).map((h) => ({ head: h.key, x: h.x + (r() - 0.5) * h.w * 1.2, y: h.y - h.w * 0.35, scale: 0.8 })) : [];
   const clouds = [...layout.babysBreath.map((g) => ({ ...g, head: "" })), ...beside, ...extra].map((g, i) => ({
-    ...g, i, size: (58 + r() * 26) * g.scale, turn: Math.round((r() - 0.5) * 80),
+    ...g, i, size: (78 + r() * 34) * g.scale, turn: Math.round((r() - 0.5) * 80),   // larger now they peek from behind the flowers
   }));
   return (
     <g pointerEvents="none">
@@ -161,7 +171,40 @@ function BabysBreathClouds({ layout, design, skip }: { layout: BouquetLayout; de
   );
 }
 
-export function PhotoSketchFromLayout({ layout, catalog, design, idPrefix, className, title, svgRef, dragging, onHeadPointerDown }: SketchProps & DragProps & { layout: BouquetLayout }) {
+/** Glide and bloom timings (a little slower than a tap, so the change reads). */
+const GLIDE_MS = 520, BLOOM_MS = 460, EASE = "cubic-bezier(.2, .8, .2, 1)";
+
+/**
+ * Movement, after every change to the bouquet: a flower that moved glides from where it was, a new flower blooms in,
+ * and the flower a finger just dropped (settleKey) stays where it was let go. Works from remembered positions (FLIP),
+ * so it does not matter that a flower's element may be re-created when it changes layer.
+ */
+function useFlowerMotion(root: React.RefObject<SVGGElement | null>, layout: BouquetLayout, settleKey: string | null): void {
+  const last = useRef<Map<string, string> | null>(null);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const before = last.current;
+    const now = new Map<string, string>();
+    el.querySelectorAll<SVGGElement>(".bld-head[data-key]").forEach((head) => {
+      if (head.closest("[data-follows-finger]")) return;
+      const key = head.dataset.key ?? "";
+      const to = head.style.transform;
+      now.set(key, to);
+      if (calm || !before) return;                 // first drawing: no motion
+      const from = before.get(key);
+      if (from === undefined) {
+        head.querySelector(".bld-bloom")?.animate([{ opacity: 0, transform: "scale(.55)" }, { opacity: 1, transform: "scale(1)" }], { duration: BLOOM_MS, easing: EASE });
+      } else if (from !== to && key !== settleKey) {
+        head.animate([{ transform: from }, { transform: to }], { duration: GLIDE_MS, easing: EASE });
+      }
+    });
+    last.current = now;
+  }, [root, layout, settleKey]);
+}
+
+export function PhotoSketchFromLayout({ layout, catalog, design, idPrefix, className, title, svgRef, dragging, onHeadPointerDown, settleKey }: SketchProps & DragProps & { layout: BouquetLayout; /** The flower just dropped by a finger: it lands at once, no glide. */ settleKey?: string | null }) {
   const id = (s: string) => `${idPrefix}-${s}`;
   // Every wrap and ribbon in the catalogue has its photo (scripts/check-builder.ts checks the files).
   const wrap = (catalog.wraps.find((w) => w.id === design.wrap) ?? catalog.wraps[0]).id;
@@ -169,6 +212,8 @@ export function PhotoSketchFromLayout({ layout, catalog, design, idPrefix, class
   const kx = layout.shape === "dome" ? DOME_WIDTH : 1;
   const leaf: [string, string] = [`url(#${id("leaf0")})`, `url(#${id("leaf1")})`];
   const lifted = dragging ? headsToDraw(layout.heads, dragging).find((h) => h.key === dragging.key) : undefined;
+  const motionRoot = useRef<SVGGElement>(null);
+  useFlowerMotion(motionRoot, layout, settleKey ?? null);
 
   return (
     <svg ref={svgRef} viewBox={viewBoxAttr(fitView(layout.scale, headsCentreY(layout.scale), kx, layout.heads.some((h) => h.size === "spike")))} className={className} role="img" aria-label={title ?? "A preview of your bouquet"} xmlns="http://www.w3.org/2000/svg">
@@ -187,18 +232,19 @@ export function PhotoSketchFromLayout({ layout, catalog, design, idPrefix, class
         <filter id={id("soft")} x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" /></filter>
         <filter id={id("bowshadow")}><feDropShadow dx="3" dy="6" stdDeviation="5" floodColor="#120610" floodOpacity=".4" /></filter>
       </defs>
-      <g transform={`translate(0,${headsCentreY(layout.scale)}) scale(${layout.scale.toFixed(3)})`}>
+      <g ref={motionRoot} transform={`translate(0,${headsCentreY(layout.scale)}) scale(${layout.scale.toFixed(3)})`}>
         <g transform={photoToUnits(kx)} pointerEvents="none"><image href={`${IMG}/${wrap}.webp`} width={PHOTO.w} height={PHOTO.h} /></g>
         <g clipPath={`url(#${id("above")})`}>
           <Greenery layout={layout} skip={lifted?.key} leaf={leaf} softFilter={`url(#${id("soft")})`} />
           {/* The flower being dragged stays here, unseen: it is the element the finger touched, and a
               phone keeps sending that touch to the drawing only while the element is still on the page. */}
-          {depthRuns(layout.heads).map((run, i) => (
-            <g key={`run${i}`} filter={`url(#${id(`d${run.depth}`)})`}>
-              {run.heads.map((h) => <PhotoHead key={h.key} h={h} leaf={leaf} held={h.key === lifted?.key} onPointerDown={onHeadPointerDown} />)}
+          {/* Baby's breath sits behind and between the flowers, as in a real bouquet, not on top of them. */}
+          <BabysBreathClouds layout={layout} design={design} skip={lifted?.key} />
+          {headLayers(layout.heads).map((layer) => (
+            <g key={layer.key} filter={`url(#${id(`d${layer.depth}`)})`}>
+              {layer.heads.map((h) => <PhotoHead key={h.key} h={h} leaf={leaf} held={h.key === lifted?.key} onPointerDown={onHeadPointerDown} />)}
             </g>
           ))}
-          <BabysBreathClouds layout={layout} design={design} skip={lifted?.key} />
         </g>
         <g pointerEvents="none"><CrochetFlowers catalog={catalog} design={design} stems={false} /></g>
         <g transform={photoToUnits(1)} pointerEvents="none">
@@ -206,7 +252,7 @@ export function PhotoSketchFromLayout({ layout, catalog, design, idPrefix, class
         </g>
         <g pointerEvents="none"><Keychains catalog={catalog} design={design} knotY={KNOT_Y} spots={KEYCHAIN_SPOTS} /></g>
         {lifted && (
-          <g filter={`url(#${id("d2")})`} pointerEvents="none">
+          <g filter={`url(#${id("d2")})`} pointerEvents="none" data-follows-finger="">
             <PhotoHead h={lifted} leaf={leaf} lifted leaving={!!dragging?.out} />
           </g>
         )}
