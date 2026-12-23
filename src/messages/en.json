@@ -844,6 +844,8 @@
     },
     "fullScreen": "Full screen",
     "closeFullScreen": "Close full screen",
+    "quickAdd": "Add flowers",
+    "oneLess": "One less: {name}",
     "undo": "Undo",
     "startAgain": "Start again",
     "shape": "Shape",
