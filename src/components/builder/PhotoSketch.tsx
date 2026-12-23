@@ -1,5 +1,6 @@
 import type { Design } from "@/lib/builder/design";
 import { rng, type BouquetLayout, type PlacedHead } from "@/lib/builder/layout";
+import { fitView, viewBoxAttr } from "@/lib/builder/view";
 import { CrochetFlowers, headsCentreY, headsToDraw, Keychains, type DragProps, type SketchProps } from "./BouquetSketch";
 
 /**
@@ -39,8 +40,8 @@ const GYP_EVERY = { light: 2, medium: 1, full: 1 } as const;
 const DEPTH_LIGHT = [0.82, 0.92, 1];
 /** Flowers above these heights count as back and middle rows. */
 const BACK_ROW_Y = -90, MIDDLE_ROW_Y = 0;
-/** Flowers drawn a little larger than the plain drawing's, as on the photographed wrap they read small. */
-const HEAD_GROW = 1.15;
+/** Flowers drawn larger than the plain drawing's and packed close, so the bouquet looks full, as real ones do. */
+const HEAD_GROW = 1.3;
 
 /** Photo pixels to flower units (`kx` widens the wrap for a dome). */
 const photoToUnits = (kx: number) => `scale(${kx},1) scale(${(1 / PHOTO.s).toFixed(5)}) translate(${-PHOTO.ox},${-PHOTO.oy})`;
@@ -170,7 +171,7 @@ export function PhotoSketchFromLayout({ layout, catalog, design, idPrefix, class
   const lifted = dragging ? headsToDraw(layout.heads, dragging).find((h) => h.key === dragging.key) : undefined;
 
   return (
-    <svg ref={svgRef} viewBox="-260 -440 520 820" className={className} role="img" aria-label={title ?? "A preview of your bouquet"} xmlns="http://www.w3.org/2000/svg">
+    <svg ref={svgRef} viewBox={viewBoxAttr(fitView(layout.scale, headsCentreY(layout.scale), kx, layout.heads.some((h) => h.size === "spike")))} className={className} role="img" aria-label={title ?? "A preview of your bouquet"} xmlns="http://www.w3.org/2000/svg">
       <defs>
         <clipPath id={id("above")} clipPathUnits="userSpaceOnUse"><path d={ABOVE_RIM} transform={photoToUnits(kx)} /></clipPath>
         <linearGradient id={id("leaf0")} x1="0" y1="0" x2="1" y2="-1"><stop offset="0" stopColor="#16301a" /><stop offset=".6" stopColor="#2f5a2a" /><stop offset="1" stopColor="#4f7d36" /></linearGradient>

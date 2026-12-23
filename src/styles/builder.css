@@ -177,3 +177,20 @@ body:has(.bld-bar) .floating-chat { bottom: 96px; }
    sight under the finger even outside the drawing (on its way out of the bouquet). */
 .bld-picture:has(.bld-drop-hint) .bld-move-hint { display: none; }
 .bld-sketch { overflow: visible; }
+
+/* Full screen: the drawing fills the space between the site's menu and the price bar (both
+   measured when it opens: BuilderClient), so a bouquet is seen big while it is arranged. */
+.bld-expand { position: absolute; top: 8px; right: 8px; z-index: 3; width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center; border: 1px solid var(--line); background: rgb(255 255 255 / .92); color: var(--purple-900); cursor: pointer; }
+@media (hover: hover) { .bld-expand:hover { border-color: var(--purple-700); } }
+.bld-picture.is-expanded { position: fixed; inset: var(--bld-full-top, 0px) 0 var(--bld-full-bottom, 0px); z-index: 39;
+  margin: 0; padding: 12px 12px 56px; border: 0; border-radius: 0; background: var(--purple-50);
+  grid-template-rows: minmax(0, 1fr); align-items: stretch;
+  /* Touches here never scroll the page behind (iPhones ignore overflow: hidden for that). */
+  overscroll-behavior: contain; touch-action: none; }
+.bld-picture.is-expanded .bld-sketch { width: 100%; max-width: 760px; height: 100%; max-height: none; min-height: 0; }
+.bld-picture.is-expanded .bld-note { display: none; }
+.bld-picture.is-expanded .bld-tools { position: absolute; left: 12px; right: 12px; bottom: 10px; margin: 0;
+  justify-content: space-between; pointer-events: none; }
+.bld-picture.is-expanded .bld-tools button { pointer-events: auto; background: var(--cream); }
+html.bld-locked, html.bld-locked body { overflow: hidden; }

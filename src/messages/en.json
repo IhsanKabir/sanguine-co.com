@@ -842,6 +842,8 @@
       "lilies": "A single white lily",
       "sunny": "Sunflowers and gerberas"
     },
+    "fullScreen": "Full screen",
+    "closeFullScreen": "Close full screen",
     "undo": "Undo",
     "startAgain": "Start again",
     "shape": "Shape",

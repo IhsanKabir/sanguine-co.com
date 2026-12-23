@@ -1,4 +1,4 @@
-import { colourIsOn, ladderAddOn, ladderMaking, ladderPrice, type BuilderCatalog, type FlowerKind } from "./catalog";
+import { SHAPES, colourIsOn, ladderAddOn, ladderMaking, ladderPrice, type BuilderCatalog, type FlowerKind } from "./catalog";
 import type { Design } from "./design";
 
 export interface PriceLine {
@@ -30,6 +30,8 @@ export function extraGroupTotal(prices: number[], n: number): number {
 }
 
 const SHAPE_NAMES = { classic: "classic", dome: "round dome", heart: "flat heart" } as const;
+/** As the shape buttons say them. */
+const SHAPE_TITLES = { classic: "Classic", dome: "Round dome", heart: "Flat heart" } as const;
 
 const plural = (k: FlowerKind): string => (k.name.endsWith("y") ? `${k.name.slice(0, -1)}ies` : `${k.name}s`);
 
@@ -108,7 +110,12 @@ export function priceDesign(catalog: BuilderCatalog, d: Design): PricedDesign {
   }
   const limit = catalog.limits[d.shape];
   if (stems < limit.min) problems.push(`A ${SHAPE_NAMES[d.shape]} bouquet needs at least ${limit.min} stems.`);
-  if (stems > limit.max) problems.push(`A ${SHAPE_NAMES[d.shape]} bouquet holds at most ${limit.max} stems.`);
+  if (stems > limit.max) {
+    // Point to a shape that takes this many (100 roses are on the rose ladder; a classic holds fewer).
+    const roomier = SHAPES.find((sh) => sh !== d.shape && stems >= catalog.limits[sh].min && stems <= catalog.limits[sh].max);
+    const hint = roomier ? `: choose ${SHAPE_TITLES[roomier]} for more` : "";
+    problems.push(`A ${SHAPE_NAMES[d.shape]} bouquet holds at most ${limit.max} stems${hint}.`);
+  }
 
   const all = laddered ? lines : [{ label: MAKING_LABEL, qty: 1, amount: catalog.baseFee }, ...lines];
   return { lines: all, stems, total: all.reduce((s, l) => s + l.amount, 0), problems, makingIncluded: laddered };
