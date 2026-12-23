@@ -6,6 +6,7 @@ import {
   DEFAULT_BUILDER_CATALOG as catalog,
   applyCatalogOverrides,
   ladderAddOn,
+  colourIsOn,
   ladderPrice,
   parseCatalogOverrides,
 } from "../src/lib/builder/catalog";
@@ -13,7 +14,7 @@ import { designFromParams, designToParams, emptyDesign, MAX_STEMS_PER_COLOUR, ty
 import { MAKING_LABEL, extraGroupTotal, priceDesign } from "../src/lib/builder/price";
 import { MAX_DRAWN_HEADS, bouquetScale, insideShape, layoutDesign } from "../src/lib/builder/layout";
 import { searchBuilder } from "../src/lib/builder/search";
-import { BOUQUET_EXTENT, fitView } from "../src/lib/builder/view";
+import { BOUQUET_EXTENT, CREAM_TINT, bouquetTint, fitView, quickPicks } from "../src/lib/builder/view";
 import { addFlowerAt, arrangeForMe, designSummary, groupCount, moveFlower, removeFlower, setFiller, setShape, stepExtra, stepStems } from "../src/lib/builder/edit";
 
 const design = (patch: Partial<Design>): Design => ({ ...emptyDesign(catalog), ...patch });
@@ -336,6 +337,18 @@ const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" "
   assert.ok(looks.size >= 6, `20 red roses show at least 6 different heads (got ${looks.size})`);
   assert.deepEqual(layoutDesign(catalog, design({ stems: { "rose-red": 20 } })).heads.map((h) => h.image), roses20.map((h) => h.image), "the same design draws the same heads");
   for (const c of catalog.colours) for (const img of c.variants ?? []) assert.ok(existsSync(join(process.cwd(), "public", img)), `picture ${img} is missing`);
+  // Full screen's flower row: what is in the bouquet first (most stems first), then everything else on sale, once each.
+  const mixed = design({ stems: { "lily-white": 1, "rose-red": 20, "sunflower": 2 } });
+  const row = quickPicks(catalog, mixed).map((c) => c.id);
+  assert.deepEqual(row.slice(0, 3), ["rose-red", "sunflower", "lily-white"], "the bouquet's own flowers lead the row, most stems first");
+  assert.equal(new Set(row).size, row.length, "each flower once");
+  assert.equal(row.length, catalog.colours.filter((c) => colourIsOn(catalog, c.id)).length, "every flower on sale is in the row");
+  // Full screen's background: a soft tint of the bouquet's main colour; cream when empty.
+  assert.equal(bouquetTint(catalog, design({ stems: {} })), CREAM_TINT, "an empty bouquet sits on cream");
+  const redTint = bouquetTint(catalog, design({ stems: { "rose-red": 20, "lily-white": 1 } }));
+  assert.notEqual(redTint, CREAM_TINT, "red roses tint the background");
+  assert.notEqual(bouquetTint(catalog, design({ stems: { "sunflower": 5 } })), redTint, "sunflowers tint it differently from red roses");
+  for (const c of catalog.colours) assert.match(bouquetTint(catalog, design({ stems: { [c.id]: 20 } })), /^#[0-9a-f]{6}$/, `${c.id} has a tint`);
   // The drawing's frame fits the bouquet: everything shows, and a small bouquet is not lost in empty space.
   for (const scale of [0.62, 0.8, 1, 1.08]) for (const kx of [1, 1.12]) for (const spike of [false, true]) {
     const centreY = -40 - Math.max(0, scale - 1) * 160;

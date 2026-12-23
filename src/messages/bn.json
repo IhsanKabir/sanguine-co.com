@@ -844,6 +844,8 @@
     },
     "fullScreen": "পুরো পর্দায় দেখুন",
     "closeFullScreen": "পুরো পর্দা বন্ধ করুন",
+    "quickAdd": "ফুল যোগ করুন",
+    "oneLess": "একটি কম: {name}",
     "undo": "আগের অবস্থায়",
     "startAgain": "নতুন করে শুরু",
     "shape": "আকার",

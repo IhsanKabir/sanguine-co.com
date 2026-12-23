@@ -7,6 +7,9 @@ import { designFromParams, designToParams, emptyDesign, type Design } from "@/li
 import { priceDesign } from "@/lib/builder/price";
 import { addFlowerAt, arrangeForMe, designSummary, moveFlower, removeFlower, setFiller, setRibbon, setShape, setWrap, stepExtra, stepStems } from "@/lib/builder/edit";
 import { layoutDesign } from "@/lib/builder/layout";
+import { bouquetTint, quickPicks } from "@/lib/builder/view";
+import { colourName, kindName } from "@/lib/builder/search";
+import Image from "next/image";
 import { depositForQuote } from "@/lib/pricing";
 import { trackPixel } from "@/lib/meta-pixel";
 import { formatBdt } from "@/lib/utils";
@@ -144,7 +147,8 @@ export default function BuilderClient({ catalog, advancePct, laterAdvancePct, wh
 
   return (
     <div className="bld">
-      <div ref={pictureRef} className={"bld-picture" + (palette.ghost?.over ? " is-drop-target" : "") + (expanded ? " is-expanded" : "")}>
+      <div ref={pictureRef} className={"bld-picture" + (palette.ghost?.over ? " is-drop-target" : "") + (expanded ? " is-expanded" : "")}
+        style={expanded ? ({ "--bld-tint": bouquetTint(catalog, design) } as React.CSSProperties) : undefined}>
         <MovableSketch catalog={catalog} design={design} layout={layout} onMove={onMove} onRemove={onRemove} svgRef={svgRef}
           className="bld-sketch" title={t("sketchTitle")} />
         {palette.ghost
@@ -167,6 +171,30 @@ export default function BuilderClient({ catalog, advancePct, laterAdvancePct, wh
             {expanded ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}
           </svg>
         </button>
+        {/* Full screen: flowers to tap in (one stem each) or drag into the bigger bouquet, its own first. */}
+        {expanded && (
+          <div className="bld-quick" role="group" aria-label={t("quickAdd")}>
+            {quickPicks(catalog, design).map((c) => {
+              const n = design.stems[c.id] ?? 0;
+              const kind = catalog.kinds.find((k) => k.id === c.kind);
+              const label = kind ? `${kindName(kind, locale)}, ${colourName(c, locale)}` : colourName(c, locale);
+              return (
+                <div key={c.id} className={"bld-quick-item" + (n > 0 ? " is-on" : "")}>
+                  <button type="button" className="bld-quick-pick" aria-label={t("dragOrAdd", { name: label })}
+                    onPointerDown={(e) => palette.start(c.id, c.image, e)} onClick={(e) => { if (e.detail === 0) onTapNew(c.id); }}>
+                    <Image src={c.image} alt="" width={56} height={56} draggable={false} />
+                    {n > 0 && <span className="bld-quick-count" aria-hidden="true">{n}</span>}
+                    <span className="bld-quick-name" aria-hidden="true">{colourName(c, locale)} {kind ? kindName(kind, locale) : ""}</span>
+                  </button>
+                  {n > 0 && (
+                    <button type="button" className="bld-quick-less" aria-label={t("oneLess", { name: label })}
+                      onClick={() => change((d) => stepStems(catalog, d, c.id, -1))}>−</button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
         <p className="bld-note">{t("sketchNote")}</p>
         <div className="bld-tools">
           <button type="button" onClick={undo} disabled={state.past.length === 0}>{t("undo")}</button>
