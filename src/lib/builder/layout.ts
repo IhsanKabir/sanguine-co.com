@@ -191,7 +191,8 @@ export function layoutDesign(catalog: BuilderCatalog, d: Design): BouquetLayout 
   const heads: PlacedHead[] = stems.map(({ c, key, size, blooms }, i) => ({
     key,
     colourId: c.id,
-    image: c.image,
+    // Each stem keeps its own head (by its key), so moving or adding flowers never swaps a picture.
+    image: c.variants?.length ? c.variants[hashText(key) % c.variants.length] : c.image,
     x: Math.round(pts[i][0] * 10) / 10,
     y: Math.round(pts[i][1] * 10) / 10,
     w: Math.round(BASE_WIDTH[size] * k * (0.9 + r() * 0.16) * (blooms > 1 ? 0.98 : 1)),

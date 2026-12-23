@@ -43,8 +43,10 @@ export interface FlowerColour {
   id: string;
   kind: string;
   label: string;
-  /** Cut-out under /public. */
+  /** Cut-out under /public (the list and drag picture). */
   image: string;
+  /** Other heads of the same flower, real and each different: stems are drawn from these so a bouquet is not one picture repeated. */
+  variants?: string[];
   /** Where the picture comes from: the owner's own photo, or a free photo site. */
   source: "own" | "pexels" | "unsplash";
   available: boolean;
@@ -132,7 +134,7 @@ export const DEFAULT_BUILDER_CATALOG: BuilderCatalog = {
     { id: "orchid", name: "Orchid", pricePerStem: 595, minStems: 1, size: "medium", available: true },
   ],
   colours: [
-    colour("rose", "rose-red", "Red", "own"),
+    { ...colour("rose", "rose-red", "Red", "own"), variants: Array.from({ length: 8 }, (_, i) => `${IMG}/rose-red/v${i + 1}.webp`) },
     colour("rose", "rose-pink", "Pink", "pexels"),
     colour("rose", "rose-blush", "Blush", "pexels"),
     colour("rose", "rose-white", "White", "pexels"),

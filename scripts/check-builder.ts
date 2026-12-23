@@ -330,6 +330,12 @@ const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" "
   // Too many stems for the shape: the message says which shape takes them (100 roses are on the rose ladder).
   assert.equal(problems(design({ shape: "classic", stems: { "rose-red": 100 } })), "A classic bouquet holds at most 60 stems: choose Round dome for more.", "100 roses in a classic point to a round dome");
   assert.equal(problems(design({ shape: "dome", stems: { "rose-red": 100 } })), "", "100 roses fit a round dome");
+  // Red roses are drawn from several real heads, not one picture repeated; the same link draws the same heads.
+  const roses20 = layoutDesign(catalog, design({ stems: { "rose-red": 20 } })).heads;
+  const looks = new Set(roses20.map((h) => h.image));
+  assert.ok(looks.size >= 6, `20 red roses show at least 6 different heads (got ${looks.size})`);
+  assert.deepEqual(layoutDesign(catalog, design({ stems: { "rose-red": 20 } })).heads.map((h) => h.image), roses20.map((h) => h.image), "the same design draws the same heads");
+  for (const c of catalog.colours) for (const img of c.variants ?? []) assert.ok(existsSync(join(process.cwd(), "public", img)), `picture ${img} is missing`);
   // The drawing's frame fits the bouquet: everything shows, and a small bouquet is not lost in empty space.
   for (const scale of [0.62, 0.8, 1, 1.08]) for (const kx of [1, 1.12]) for (const spike of [false, true]) {
     const centreY = -40 - Math.max(0, scale - 1) * 160;

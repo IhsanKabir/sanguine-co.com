@@ -41,7 +41,7 @@ const DEPTH_LIGHT = [0.82, 0.92, 1];
 /** Flowers above these heights count as back and middle rows. */
 const BACK_ROW_Y = -90, MIDDLE_ROW_Y = 0;
 /** Flowers drawn larger than the plain drawing's and packed close, so the bouquet looks full, as real ones do. */
-const HEAD_GROW = 1.3;
+const HEAD_GROW = 1.12;
 
 /** Photo pixels to flower units (`kx` widens the wrap for a dome). */
 const photoToUnits = (kx: number) => `scale(${kx},1) scale(${(1 / PHOTO.s).toFixed(5)}) translate(${-PHOTO.ox},${-PHOTO.oy})`;
