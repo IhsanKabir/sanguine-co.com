@@ -9,6 +9,7 @@
  * The DSN is NEXT_PUBLIC_ on purpose: it names the project, it is not a secret.
  */
 import type { ErrorEvent } from "@sentry/nextjs";
+import { browserReportEnvironment } from "./monitoring-env";
 import { scrubEvent } from "./monitoring-mask";
 
 type SentryModule = typeof import("@sentry/nextjs");
@@ -31,9 +32,11 @@ export function holdEarlyErrors(): void {
 /** Loads and starts Sentry once; later calls get the same instance. */
 export function startSentry(): Promise<SentryModule> {
   starting ??= import("@sentry/nextjs").then((Sentry) => {
+    // Only the live site and its previews report; a PC copy or an automated browser sends nothing.
+    const environment = browserReportEnvironment(location.hostname, navigator.userAgent, navigator.webdriver === true);
     Sentry.init({
       dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
-      enabled: !!process.env.NEXT_PUBLIC_SENTRY_DSN,
+      enabled: !!process.env.NEXT_PUBLIC_SENTRY_DSN && environment !== null,
       // Reports go through the site's own address (src/app/api/monitoring), so ad blockers do not drop them.
       tunnel: "/api/monitoring",
       sendDefaultPii: false,
@@ -43,7 +46,7 @@ export function startSentry(): Promise<SentryModule> {
         return NOISE.test(msg) ? null : scrubEvent(event);
       },
       beforeSendTransaction: (event) => scrubEvent(event),
-      environment: process.env.NEXT_PUBLIC_VERCEL_ENV ?? "production",
+      environment: environment ?? "local",
     });
     // Sentry now catches errors itself; report what happened before it started.
     window.removeEventListener("error", holdError);

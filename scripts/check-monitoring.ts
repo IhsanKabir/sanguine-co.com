@@ -1,6 +1,7 @@
 // Checks that error reports sent to Sentry never carry a customer's email, phone or order link code: npx tsx scripts/check-monitoring.ts
 import assert from "node:assert/strict";
 import { maskContext, maskEmail, scrubEvent, scrubText, tunnelTarget } from "../src/lib/monitoring-mask";
+import { browserReportEnvironment, serverReportEnvironment } from "../src/lib/monitoring-env";
 
 // Emails: only the domain is kept (with few customers, even a first letter can identify someone).
 assert.equal(maskEmail("ayesha.rahman@gmail.com"), "***@gmail.com", "an email keeps its domain only");
@@ -45,5 +46,20 @@ assert.equal(tunnelTarget(envelope("https://k@o999.ingest.us.sentry.io/333"), DS
 assert.equal(tunnelTarget(envelope("https://k@evil.example.com/222"), DSN), null, "another host is refused");
 assert.equal(tunnelTarget("not an envelope", DSN), null, "rubbish is refused");
 assert.equal(tunnelTarget(envelope(DSN), undefined), null, "nothing is forwarded while Sentry is off");
+
+// Who reports: only real visitors on the live site or a Vercel preview; never a PC copy or a script's browser.
+const PHONE = "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Mobile Safari/537.36";
+assert.equal(browserReportEnvironment("sanguine-co.com", PHONE, false), "production", "a visitor on the live site");
+assert.equal(browserReportEnvironment("www.sanguine-co.com", PHONE, false), "production", "the www address too");
+assert.equal(browserReportEnvironment("saanguine-the-retail-shop-git-x.vercel.app", PHONE, false), "preview", "a Vercel preview is labelled preview");
+assert.equal(browserReportEnvironment("localhost", PHONE, false), null, "a copy on a PC sends nothing (the 22 Dec alerts)");
+assert.equal(browserReportEnvironment("127.0.0.1", PHONE, false), null, "nor by address");
+assert.equal(browserReportEnvironment("sanguine-co.com", PHONE, true), null, "a script-driven browser on the live site sends nothing");
+assert.equal(browserReportEnvironment("sanguine-co.com", PHONE.replace("Chrome/", "HeadlessChrome/"), false), null, "nor a headless browser");
+assert.equal(browserReportEnvironment("sanguine-co.com.evil.example", PHONE, false), null, "a look-alike address sends nothing");
+assert.equal(serverReportEnvironment({ VERCEL_ENV: "production" }), "production", "the live server");
+assert.equal(serverReportEnvironment({ VERCEL_ENV: "preview" }), "preview", "a preview server");
+assert.equal(serverReportEnvironment({}), null, "a server on a PC sends nothing");
+assert.equal(serverReportEnvironment({ SENTRY_REPORT_LOCAL: "1" }), "local", "unless asked, and then labelled local");
 
 console.log("check-monitoring: all checks passed");

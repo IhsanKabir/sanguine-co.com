@@ -2,15 +2,19 @@
  * Sentry SDK initialisation for the Node.js runtime (server components,
  * server actions, route handlers running in Vercel Functions).
  *
- * If SENTRY_DSN is unset, Sentry initialises as a no-op: safe to ship before
+ * Reports only on Vercel (see monitoring-env.ts). If SENTRY_DSN is unset, Sentry initialises as a no-op: safe to ship before
  * the Sentry project exists. Add SENTRY_DSN to Vercel env vars to activate.
  */
 import * as Sentry from "@sentry/nextjs";
+import { serverReportEnvironment } from "./src/lib/monitoring-env";
 import { scrubEvent } from "./src/lib/monitoring-mask";
+
+// Only on Vercel (production or preview): a copy running on a PC reports nothing (monitoring-env.ts).
+const environment = serverReportEnvironment({ VERCEL_ENV: process.env.VERCEL_ENV, SENTRY_REPORT_LOCAL: process.env.SENTRY_REPORT_LOCAL });
 
 Sentry.init({
   dsn: process.env.SENTRY_DSN,
-  enabled: !!process.env.SENTRY_DSN,
+  enabled: !!process.env.SENTRY_DSN && environment !== null,
 
   // Conservative sample rates: luxury maison traffic is low; 100% is fine
   // and gives us full visibility on the rare error.
@@ -27,6 +31,6 @@ Sentry.init({
   },
   beforeSendTransaction: (event) => scrubEvent(event),
 
-  environment: process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? "development",
+  environment: environment ?? "local",
   release: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12),
 });
