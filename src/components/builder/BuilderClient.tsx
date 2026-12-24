@@ -31,6 +31,18 @@ type Tab = (typeof TABS)[number];
 
 const MAX_UNDO = 50;
 
+/**
+ * Tells the shop a design was sent (Admin, Bouquet builder). A beacon, because the phone switches to
+ * WhatsApp at once and an ordinary request can be cancelled; never blocks or breaks the send.
+ */
+function reportSend(query: string, locale: string): void {
+  try {
+    const body = JSON.stringify({ query, locale });
+    if (navigator.sendBeacon?.("/api/builder-send", new Blob([body], { type: "application/json" }))) return;
+    void fetch("/api/builder-send", { method: "POST", body, keepalive: true, headers: { "content-type": "application/json" } }).catch(() => {});
+  } catch { /* counting a send must never stop it */ }
+}
+
 /** Starting ideas, written as design links so a switched-off flower simply drops out. */
 const IDEAS = [
   { id: "roses", params: "s=classic&f=rose-red.12&b=leaves.light&w=black-matte&r=red" },
@@ -257,7 +269,11 @@ export default function BuilderClient({ catalog, advancePct, laterAdvancePct, wh
 
       <BuilderReview open={reviewing} onClose={() => setReviewing(false)} priced={priced} money={money}
         advanceSoon={advanceSoon} advanceLater={advanceLater} whatsappHref={whatsappHref}
-        onSend={() => trackPixel("Lead", { contentName: "Custom bouquet", contentCategory: "bespoke" })} />
+        onSend={() => {
+          trackPixel("Lead", { contentName: "Custom bouquet", contentCategory: "bespoke" });
+          // Counted in Admin, Bouquet builder (the design and its total only, no contact details).
+          reportSend(new URLSearchParams(designToParams(design)).toString().replace(/%2C/g, ","), locale);
+        }} />
     </div>
   );
 }

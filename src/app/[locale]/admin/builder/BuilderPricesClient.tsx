@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { saveBuilderPrices } from "@/lib/actions/builder";
 import {
   SHAPES,
@@ -13,6 +13,8 @@ import {
 interface Props {
   defaults: BuilderCatalog;
   saved: CatalogOverrides;
+  /** Shown under the page title, above the prices (the designs sent, from the server). */
+  children?: ReactNode;
 }
 
 const SHAPE_LABEL = { classic: "Classic", dome: "Round dome", heart: "Flat heart" } as const;
@@ -66,7 +68,7 @@ function LadderInput({ name, steps, onChange }: { name: string; steps: LadderSte
   );
 }
 
-export default function BuilderPricesClient({ defaults, saved }: Props) {
+export default function BuilderPricesClient({ defaults, saved, children }: Props) {
   const initial = useMemo(() => applyCatalogOverrides(defaults, saved), [defaults, saved]);
   const [c, setC] = useState<BuilderCatalog>(initial);
   const [msg, setMsg] = useState<string | null>(null);
@@ -93,6 +95,8 @@ export default function BuilderPricesClient({ defaults, saved }: Props) {
         Prices for sanguine-co.com/build. Switch a flower or colour off when you cannot get it; old design links then open without it.
         Keep prices off-round (৳315, not ৳300).
       </p>
+
+      {children}
 
       <div className="panel">
         <h3>Making charge</h3>

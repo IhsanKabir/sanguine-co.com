@@ -193,6 +193,27 @@ const problems = (d: Design, c = catalog) => priceDesign(c, d).problems.join(" "
   assert.ok(!text.includes(String.fromCharCode(8212)), "no em dashes in the summary");
 }
 
+// A free line (green leaves) says "free" in the WhatsApp message, never a zero price.
+{
+  const d = design({ stems: { "rose-red": 12 }, fillers: { leaves: "light" } });
+  const priced = priceDesign(catalog, d);
+  assert.ok(priced.lines.some((l) => l.amount === 0), "the test needs a free line");
+  const text = designSummary(catalog, d, priced, "https://sanguine-co.com/en/build", (n) => `Tk ${n}`);
+  assert.ok(text.includes("Green leaves (light): free"), "a free line says free");
+  assert.ok(!text.includes("Tk 0"), "no zero price in the summary");
+}
+
+// A sent design is stored as its own link read back through the same parser, so the Admin
+// link opens exactly the bouquet that was sent (recordBuilderSend).
+{
+  const sent = design({ stems: { "rose-red": 20, "lily-white": 2 }, fillers: { "babys-breath": "medium" }, wrap: "black-gold", ribbon: "gold" });
+  const query = new URLSearchParams(designToParams(sent)).toString();
+  const back = designFromParams(new URLSearchParams(query), catalog);
+  assert.deepEqual(priceDesign(catalog, back), priceDesign(catalog, sent), "the stored link prices the same");
+  assert.equal(priceDesign(catalog, designFromParams(new URLSearchParams("f=nothing.5&s=zzz"), catalog)).stems, 0,
+    "a made-up link has no stems, so it is not recorded");
+}
+
 // Moving flowers by hand: both ways of placing work, and a moved bouquet travels in its link.
 {
   const base = design({ stems: { "rose-red": 12, "lily-white": 2 } });
