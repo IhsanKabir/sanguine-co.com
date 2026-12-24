@@ -143,7 +143,7 @@ export function designSummary(catalog: BuilderCatalog, d: Design, priced: Priced
   const ribbon = catalog.ribbons.find((r) => r.id === d.ribbon);
   const making = priced.lines.find((l) => l.label === MAKING_LABEL);
   const lines = priced.lines.filter((l) => l !== making)
-    .map((l) => `- ${l.label}${l.qty > 1 && !l.counted && !l.label.includes(" x") ? ` x${l.qty}` : ""}: ${money(l.amount)}`);
+    .map((l) => `- ${l.label}${l.qty > 1 && !l.counted && !l.label.includes(" x") ? ` x${l.qty}` : ""}: ${l.amount === 0 ? "free" : money(l.amount)}`);
   return [
     "Hello Sanguine, I designed a bouquet on your website:",
     "",

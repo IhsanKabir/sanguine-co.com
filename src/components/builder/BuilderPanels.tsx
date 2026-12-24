@@ -122,7 +122,7 @@ export function FlowersPanel(props: FlowersProps) {
         return (
           <section key={kind.id} className={"bld-kind" + (total > 0 ? " is-on" : "")} aria-labelledby={`k-${kind.id}`}>
             <header>
-              <h3 id={`k-${kind.id}`}>{kindName(kind, locale)}</h3>
+              <h2 id={`k-${kind.id}`}>{kindName(kind, locale)}</h2>
               <span className="bld-each">{kind.ladder
                 ? kind.ladder.map((step) => t("ladderStep", { n: step.stems, price: money(step.price) })).join(" · ")
                 : t("perStem", { price: money(kind.pricePerStem) })}</span>

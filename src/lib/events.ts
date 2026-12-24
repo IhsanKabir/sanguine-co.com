@@ -15,7 +15,9 @@ export type EventType =
   | "checkout_start"
   | "order_placed"
   | "order_paid"
-  | "admin_action";
+  | "admin_action"
+  /** A bouquet design sent on WhatsApp (written by lib/actions/builder-send.ts). */
+  | "builder_send";
 
 const SESSION_COOKIE = "ssg_sid";
 const SESSION_DAYS = 30;
